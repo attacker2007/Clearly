@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a bug, crash, or layout issue in Clearly Studio
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      description: Found in Settings → About
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: form_factor
+    attributes:
+      label: Device Form Factor
+      options:
+        - Phone (Portrait / Landscape)
+        - Tablet
+        - Foldable
+        - Split-Screen / Multi-Window
+    validations:
+      required: true
+  - type: input
+    id: device_os
+    attributes:
+      label: Device & Android Version
+      placeholder: "e.g. Galaxy Tab S9, Android 14"
+    validations:
+      required: true
+  - type: input
+    id: plugins
+    attributes:
+      label: Enabled Language Packs / Plugins (if any)
+      placeholder: "e.g. Japanese Language Pack v1.0.0, Full-Text Translator v1.0.0"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open...
+        2. Tap...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+      placeholder: What you expected to happen vs. what actually happened.
+    validations:
+      required: true

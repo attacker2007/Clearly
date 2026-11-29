@@ -1,0 +1,28 @@
+name: Feature, Language Pack, or Plugin Request
+description: Suggest an improvement, new language pack, theme, or optional plugin
+title: "[Request]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request Type
+      options:
+        - Core Feature Improvement
+        - Language Pack (UI + Text)
+        - Optional Plugin
+        - Theme Palette
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to see?
+      description: Describe the use case and how it fits Clearly's calm, local-first design.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional Context (Optional)
+      description: Links to open dictionaries, fonts, specs, or examples if relevant.

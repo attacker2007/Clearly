@@ -2,6 +2,7 @@
 
 [![Android](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/attacker2007/Clearly/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Local-First](https://img.shields.io/badge/Privacy-100%25%20Local--First-284B63)](#privacy--local-first-design)
 
 **Clearly** is a calm, open-access, local-first Android studio for deliberate speaking and reading practice. Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, CameraX, and AndroidX Media3.
@@ -31,8 +32,37 @@ Originally built for personal daily practice and shared openly so anyone can use
 
 ## Download & Install
 
+### Direct APK (GitHub Releases)
 1. Download the latest `Clearly-v*.apk` from [GitHub Releases](https://github.com/attacker2007/Clearly/releases).
-2. Install it on Android 8.0 (API 26) or newer.
+2. Install it on Android 8.0 (API 26) or newer. All releases from `v0.3.1` / `v1.0.0` onward are signed with a consistent release key so future updates install cleanly in-place.
+
+### Automatic Updates with Obtainium
+If you use [Obtainium](https://obtainium.imranr.dev/), add this repository URL directly to receive automatic update notifications from GitHub Releases:
+```text
+https://github.com/attacker2007/Clearly
+```
+
+### Optional Language Packs & Plugins
+Only **English** is enabled out of the box so the app stays uncluttered. Open **Settings → Manage Optional Plugins** to install, enable, or independently update any of the optional packs below — or paste a community `catalog.json` / `plugin.json` URL:
+
+| Pack / Plugin | Category | What It Adds |
+|---|---|---|
+| **Japanese Language Pack (日本語)** | Language | Japanese UI + Text (JLPT N5–N1, Furigana, Hiragana, Katakana, Romaji) |
+| **Arabic Language Pack (العربية)** | Language | Arabic UI (full RTL layout) + Text (CEFR A1–C2) |
+| **Spanish / French Language Packs** | Language | Optional Español / Français reading & translation support |
+| **JMdict & Kanji Extended Pack** | Dictionary | Offline Japanese-English study lexicon with kanji breakdowns |
+| **Custom Glossary Importer** | Dictionary | Import CSV, TSV, JSON, or Yomitan `term_bank` glossaries locally |
+| **TTS & Shadowing Companion** | Speaking | On-device TTS read-aloud in the reader + `0.75x–1.5x` audio speed |
+| **Web Article Importer** | Reading | Clean reader-mode text extraction from any web article URL |
+| **Full-Text Passage Translator** | Reading | Translate entire passages with Original, Parallel, and Translated views |
+| **Anki Exporter & Flashcards** | Vocabulary | Export saved vocabulary to Anki TSV + minimal flashcard review |
+| **Community Theme Pack** | Themes | OLED True Black, Nord Frost, Solarized Paper, High Contrast |
+| **Local Archive Backup** | Sync | Portable JSON backup & restore with schema/duplicate validation |
+
+### Testing & Feedback
+Testers and contributors are very welcome!
+- Found a bug or layout quirk (especially on tablets, foldables, split-screen, or RTL)? [Open a Bug Report](https://github.com/attacker2007/Clearly/issues/new?template=bug_report.yml).
+- Want a new language pack, theme, or optional plugin? [Submit a Request](https://github.com/attacker2007/Clearly/issues/new?template=feature_or_plugin_request.yml) or open a PR adding a folder under `plugins/`.
 
 ### Optional AI Configuration
 1. Open **Settings → AI Text Generation (Optional)**.

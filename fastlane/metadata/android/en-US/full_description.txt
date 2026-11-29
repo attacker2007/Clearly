@@ -1,0 +1,13 @@
+Clearly is a calm, open-source, local-first Android application for deliberate speaking and reading practice — with no accounts, no gamification, no ads, no analytics, and no automatic cloud uploads.
+
+Speaking Studio:
+- Audio and video recording (720p/1080p) saved directly to device storage.
+- Read-aloud recording directly inside reading passages with linked playback.
+- Clean Media3 playback lifecycle that remembers your position when checking text.
+
+Reading Studio:
+- Distraction-free reader with adjustable typography, Light/Dark themes, and color palettes.
+- Modular, independently versioned Language Packs (English built-in; optional Japanese with Furigana/Hiragana/Katakana/Romaji, Arabic with full RTL, Spanish, French, and community packs).
+- Multi-dictionary lookup with context-aware abbreviations and cross-language translation.
+- Optional opt-in plugins: JMdict pack, Yomitan/CSV glossary importer, on-device TTS & shadowing speed, web article importer, full-text passage translator, Anki exporter & flashcards, community themes, and local backup/restore.
+- Optional bring-your-own-key AI passage generation (Gemini or OpenAI-compatible).

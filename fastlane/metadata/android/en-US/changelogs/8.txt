@@ -1,0 +1,6 @@
+Clearly v1.0.0 — First Stable Release:
+- New adaptive editorial app icon with Android 13+ monochrome themed support.
+- Adaptive layouts for phones, tablets, foldables, and split-screen (NavigationRail on wide screens).
+- Modular, independently versioned Language Packs (Japanese, Arabic RTL, Spanish, French) and 8 optional plugins including Full-Text Passage Translator.
+- Backward-compatible backup restore with detailed warning and error reporting, plus duplicate checks on import.
+- R8-optimized signed release builds and privacy-hardened local-first backup rules.
