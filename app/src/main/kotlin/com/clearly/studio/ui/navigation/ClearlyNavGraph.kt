@@ -1,0 +1,283 @@
+package com.clearly.studio.ui.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.clearly.studio.R
+import com.clearly.studio.di.AppContainer
+import com.clearly.studio.domain.model.AppSettings
+import com.clearly.studio.ui.reading.AddCustomPassageScreen
+import com.clearly.studio.ui.reading.GeneratePassageScreen
+import com.clearly.studio.ui.reading.GeneratePassageViewModel
+import com.clearly.studio.ui.reading.PassageReaderScreen
+import com.clearly.studio.ui.reading.PassageReaderViewModel
+import com.clearly.studio.ui.reading.ReadingLibraryViewModel
+import com.clearly.studio.ui.reading.ReadingScreen
+import com.clearly.studio.ui.reading.VocabularyScreen
+import com.clearly.studio.ui.reading.VocabularyViewModel
+import com.clearly.studio.ui.settings.SettingsScreen
+import com.clearly.studio.ui.settings.SettingsViewModel
+import com.clearly.studio.ui.speaking.AudioRecorderScreen
+import com.clearly.studio.ui.speaking.MediaPlayerScreen
+import com.clearly.studio.ui.speaking.SpeakingScreen
+import com.clearly.studio.ui.speaking.SpeakingViewModel
+import com.clearly.studio.ui.speaking.VideoRecorderScreen
+
+object Routes {
+    const val SPEAKING = "speaking"
+    const val READING = "reading"
+    const val SETTINGS = "settings"
+    const val AUDIO_RECORDER = "speaking/audio"
+    const val VIDEO_RECORDER = "speaking/video"
+    const val MEDIA_PLAYER = "speaking/player/{recordingId}"
+    const val GENERATE_PASSAGE = "reading/generate"
+    const val ADD_CUSTOM_PASSAGE = "reading/custom"
+    const val VOCABULARY = "reading/vocabulary"
+    const val PASSAGE_READER = "reading/passage/{passageId}"
+
+    fun mediaPlayer(recordingId: Long) = "speaking/player/$recordingId"
+    fun passageReader(passageId: Long) = "reading/passage/$passageId"
+}
+
+@Composable
+fun ClearlyNavGraph(
+    container: AppContainer,
+    settings: AppSettings
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    val showBottomBar = currentRoute == Routes.SPEAKING || currentRoute == Routes.READING
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp
+                ) {
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.SPEAKING,
+                        onClick = {
+                            navController.navigate(Routes.SPEAKING) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(Icons.Outlined.Mic, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_speaking)) }
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute == Routes.READING,
+                        onClick = {
+                            navController.navigate(Routes.READING) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(Icons.Outlined.AutoStories, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_reading)) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.SPEAKING,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Routes.SPEAKING) {
+                val vm: SpeakingViewModel = viewModel(
+                    factory = simpleFactory {
+                        SpeakingViewModel(container.recordingRepository, container.mediaStorageManager)
+                    }
+                )
+                SpeakingScreen(
+                    viewModel = vm,
+                    onOpenAudioRecorder = { navController.navigate(Routes.AUDIO_RECORDER) },
+                    onOpenVideoRecorder = { navController.navigate(Routes.VIDEO_RECORDER) },
+                    onOpenPlayer = { id -> navController.navigate(Routes.mediaPlayer(id)) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                )
+            }
+
+            composable(Routes.AUDIO_RECORDER) {
+                AudioRecorderScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable(Routes.VIDEO_RECORDER) {
+                val vm: SpeakingViewModel = viewModel(
+                    factory = simpleFactory {
+                        SpeakingViewModel(container.recordingRepository, container.mediaStorageManager)
+                    }
+                )
+                VideoRecorderScreen(
+                    speakingViewModel = vm,
+                    initialQuality = settings.videoQuality,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Routes.MEDIA_PLAYER,
+                arguments = listOf(navArgument("recordingId") { type = NavType.LongType })
+            ) { entry ->
+                val recordingId = entry.arguments?.getLong("recordingId") ?: return@composable
+                val vm: SpeakingViewModel = viewModel(
+                    factory = simpleFactory {
+                        SpeakingViewModel(container.recordingRepository, container.mediaStorageManager)
+                    }
+                )
+                MediaPlayerScreen(
+                    recordingId = recordingId,
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.READING) {
+                val vm: ReadingLibraryViewModel = viewModel(
+                    factory = simpleFactory {
+                        ReadingLibraryViewModel(container.readingRepository)
+                    }
+                )
+                ReadingScreen(
+                    viewModel = vm,
+                    onOpenGenerate = { navController.navigate(Routes.GENERATE_PASSAGE) },
+                    onOpenAddCustom = { navController.navigate(Routes.ADD_CUSTOM_PASSAGE) },
+                    onOpenVocabulary = { navController.navigate(Routes.VOCABULARY) },
+                    onOpenPassage = { id -> navController.navigate(Routes.passageReader(id)) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                )
+            }
+
+            composable(Routes.GENERATE_PASSAGE) {
+                val vm: GeneratePassageViewModel = viewModel(
+                    factory = simpleFactory {
+                        GeneratePassageViewModel(
+                            generationProvider = container.contentGenerationProvider,
+                            readingRepository = container.readingRepository,
+                            settingsRepository = container.settingsRepository
+                        )
+                    }
+                )
+                GeneratePassageScreen(
+                    viewModel = vm,
+                    onGenerated = { passageId ->
+                        navController.navigate(Routes.passageReader(passageId)) {
+                            popUpTo(Routes.GENERATE_PASSAGE) { inclusive = true }
+                        }
+                    },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.ADD_CUSTOM_PASSAGE) {
+                val vm: ReadingLibraryViewModel = viewModel(
+                    factory = simpleFactory {
+                        ReadingLibraryViewModel(container.readingRepository)
+                    }
+                )
+                AddCustomPassageScreen(
+                    viewModel = vm,
+                    defaultLanguage = settings.defaultLanguage,
+                    onSaved = { passageId ->
+                        navController.navigate(Routes.passageReader(passageId)) {
+                            popUpTo(Routes.ADD_CUSTOM_PASSAGE) { inclusive = true }
+                        }
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.VOCABULARY) {
+                val vm: VocabularyViewModel = viewModel(
+                    factory = simpleFactory {
+                        VocabularyViewModel(container.vocabularyRepository)
+                    }
+                )
+                VocabularyScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Routes.PASSAGE_READER,
+                arguments = listOf(navArgument("passageId") { type = NavType.LongType })
+            ) { entry ->
+                val passageId = entry.arguments?.getLong("passageId") ?: return@composable
+                val vm: PassageReaderViewModel = viewModel(
+                    factory = simpleFactory {
+                        PassageReaderViewModel(
+                            readingRepository = container.readingRepository,
+                            dictionaryRepository = container.dictionaryRepository,
+                            vocabularyRepository = container.vocabularyRepository,
+                            settingsRepository = container.settingsRepository,
+                            textTokenizer = container.textTokenizer
+                        )
+                    }
+                )
+                PassageReaderScreen(
+                    passageId = passageId,
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.SETTINGS) {
+                val vm: SettingsViewModel = viewModel(
+                    factory = simpleFactory {
+                        SettingsViewModel(
+                            settingsRepository = container.settingsRepository,
+                            dictionaryRepository = container.dictionaryRepository
+                        )
+                    }
+                )
+                SettingsScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+    }
+}
+
+private inline fun <reified VM : ViewModel> simpleFactory(crossinline creator: () -> VM) =
+    object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T = creator() as T
+    }

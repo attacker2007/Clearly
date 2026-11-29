@@ -1,0 +1,56 @@
+package com.clearly.studio.domain.provider
+
+import com.clearly.studio.domain.model.AiProviderConfig
+import com.clearly.studio.domain.model.DictionaryEntry
+import com.clearly.studio.domain.model.ProficiencyLevel
+import com.clearly.studio.domain.model.ReadingLanguage
+import com.clearly.studio.domain.model.ReadingLength
+import com.clearly.studio.domain.model.TextToken
+
+data class GenerationRequest(
+    val language: ReadingLanguage,
+    val proficiencyLevel: ProficiencyLevel,
+    val length: ReadingLength,
+    val topic: String
+)
+
+data class GeneratedPassagePayload(
+    val title: String,
+    val content: String
+)
+
+sealed interface GenerationResult {
+    data class Success(val payload: GeneratedPassagePayload) : GenerationResult
+    data class Error(
+        val reason: GenerationErrorReason,
+        val details: String? = null
+    ) : GenerationResult
+}
+
+enum class GenerationErrorReason {
+    NOT_CONFIGURED,
+    OFFLINE,
+    UNAUTHORIZED,
+    QUOTA_EXCEEDED,
+    TIMEOUT,
+    INVALID_RESPONSE,
+    NETWORK_ERROR
+}
+
+interface ContentGenerationProvider {
+    val providerName: String
+    suspend fun generatePassage(
+        request: GenerationRequest,
+        config: AiProviderConfig
+    ): GenerationResult
+}
+
+interface DictionaryProvider {
+    val isOnline: Boolean
+    fun supports(language: ReadingLanguage): Boolean
+    suspend fun lookup(word: String, language: ReadingLanguage): DictionaryEntry?
+}
+
+interface JapaneseTokenizer {
+    fun tokenize(text: String): List<TextToken>
+}

@@ -1,0 +1,95 @@
+package com.clearly.studio.domain.model
+
+enum class ReadingLanguage(val code: String, val nativeName: String) {
+    ENGLISH("en", "English"),
+    JAPANESE("ja", "日本語");
+
+    companion object {
+        fun fromCode(code: String): ReadingLanguage =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ENGLISH
+    }
+}
+
+enum class ProficiencyLevel(
+    val id: String,
+    val language: ReadingLanguage,
+    val displayLabel: String,
+    val framework: String
+) {
+    // English - IELTS
+    IELTS_4("ielts_4", ReadingLanguage.ENGLISH, "IELTS Band 4", "IELTS"),
+    IELTS_5("ielts_5", ReadingLanguage.ENGLISH, "IELTS Band 5", "IELTS"),
+    IELTS_6("ielts_6", ReadingLanguage.ENGLISH, "IELTS Band 6", "IELTS"),
+    IELTS_7("ielts_7", ReadingLanguage.ENGLISH, "IELTS Band 7", "IELTS"),
+    IELTS_8("ielts_8", ReadingLanguage.ENGLISH, "IELTS Band 8", "IELTS"),
+    IELTS_9("ielts_9", ReadingLanguage.ENGLISH, "IELTS Band 9", "IELTS"),
+
+    // English - CEFR
+    CEFR_A1("cefr_a1", ReadingLanguage.ENGLISH, "CEFR A1", "CEFR"),
+    CEFR_A2("cefr_a2", ReadingLanguage.ENGLISH, "CEFR A2", "CEFR"),
+    CEFR_B1("cefr_b1", ReadingLanguage.ENGLISH, "CEFR B1", "CEFR"),
+    CEFR_B2("cefr_b2", ReadingLanguage.ENGLISH, "CEFR B2", "CEFR"),
+    CEFR_C1("cefr_c1", ReadingLanguage.ENGLISH, "CEFR C1", "CEFR"),
+    CEFR_C2("cefr_c2", ReadingLanguage.ENGLISH, "CEFR C2", "CEFR"),
+
+    // Japanese - JLPT
+    JLPT_N5("jlpt_n5", ReadingLanguage.JAPANESE, "JLPT N5", "JLPT"),
+    JLPT_N4("jlpt_n4", ReadingLanguage.JAPANESE, "JLPT N4", "JLPT"),
+    JLPT_N3("jlpt_n3", ReadingLanguage.JAPANESE, "JLPT N3", "JLPT"),
+    JLPT_N2("jlpt_n2", ReadingLanguage.JAPANESE, "JLPT N2", "JLPT"),
+    JLPT_N1("jlpt_n1", ReadingLanguage.JAPANESE, "JLPT N1", "JLPT");
+
+    companion object {
+        fun forLanguage(language: ReadingLanguage): List<ProficiencyLevel> =
+            entries.filter { it.language == language }
+
+        fun defaultFor(language: ReadingLanguage): ProficiencyLevel =
+            when (language) {
+                ReadingLanguage.ENGLISH -> IELTS_7
+                ReadingLanguage.JAPANESE -> JLPT_N3
+            }
+
+        fun fromId(id: String): ProficiencyLevel =
+            entries.firstOrNull { it.id == id } ?: IELTS_7
+    }
+}
+
+enum class ReadingLength(val approxWordsEn: IntRange, val approxCharsJa: IntRange) {
+    SHORT(180..280, 350..550),
+    MEDIUM(400..600, 750..1150),
+    LONG(750..1100, 1400..2100)
+}
+
+enum class PassageSource {
+    GENERATED,
+    CUSTOM
+}
+
+data class ReadingPassage(
+    val id: Long = 0L,
+    val title: String,
+    val content: String,
+    val language: ReadingLanguage,
+    val proficiencyLevel: ProficiencyLevel,
+    val source: PassageSource,
+    val topic: String? = null,
+    val isBookmarked: Boolean = false,
+    val scrollPosition: Int = 0,
+    val lastOpenedAtMs: Long? = null,
+    val createdAtMs: Long,
+    val updatedAtMs: Long = createdAtMs,
+    val syncState: SyncState = SyncState.LOCAL_ONLY,
+    val remoteId: String? = null
+)
+
+enum class ReadingTopicPreset(val englishPromptLabel: String) {
+    SEMICONDUCTOR_TECHNOLOGY("Semiconductor technology"),
+    QUANTUM_COMPUTING("Quantum computing"),
+    COMPUTER_ARCHITECTURE("Computer architecture"),
+    SCIENCE_AND_ENGINEERING("Science and engineering"),
+    TECHNOLOGY_AND_SOCIETY("Technology and society"),
+    CURRENT_AFFAIRS("Current affairs"),
+    GENERAL_KNOWLEDGE("General knowledge"),
+    PERSONAL_DEVELOPMENT("Personal development"),
+    HISTORY("History")
+}

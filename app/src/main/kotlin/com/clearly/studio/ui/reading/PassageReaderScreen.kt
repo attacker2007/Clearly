@@ -1,0 +1,599 @@
+package com.clearly.studio.ui.reading
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.clearly.studio.R
+import com.clearly.studio.domain.model.DictionaryEntry
+import com.clearly.studio.domain.model.DictionaryLookupResult
+import com.clearly.studio.domain.model.DictionarySource
+import com.clearly.studio.domain.model.TextToken
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@Composable
+fun PassageReaderScreen(
+    passageId: Long,
+    viewModel: PassageReaderViewModel,
+    onBack: () -> Unit
+) {
+    LaunchedEffect(passageId) {
+        viewModel.loadPassage(passageId)
+    }
+
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+
+    var showChrome by remember { mutableStateOf(true) }
+    var showTypographySheet by remember { mutableStateOf(false) }
+    var showPhraseLookupDialog by remember { mutableStateOf(false) }
+    var restoredScroll by remember(passageId) { mutableStateOf(false) }
+
+    val scrollState = rememberScrollState()
+
+    // Restore persisted scroll position once passage loads
+    LaunchedEffect(state.passage?.id, state.paragraphs.size) {
+        val passage = state.passage
+        if (passage != null && !restoredScroll && state.paragraphs.isNotEmpty()) {
+            restoredScroll = true
+            if (passage.scrollPosition > 0) {
+                scrollState.scrollTo(passage.scrollPosition)
+            }
+        }
+    }
+
+    // Periodically persist reading scroll position
+    LaunchedEffect(scrollState, state.passage?.id) {
+        snapshotFlow { scrollState.value }
+            .distinctUntilChanged()
+            .debounce(500L)
+            .collect { pos ->
+                if (restoredScroll) {
+                    viewModel.persistScrollPosition(pos)
+                }
+            }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (restoredScroll) {
+                viewModel.persistScrollPosition(scrollState.value)
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            AnimatedVisibility(
+                visible = showChrome,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = state.passage?.title.orEmpty(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back)
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showPhraseLookupDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = stringResource(R.string.reader_phrase_lookup)
+                            )
+                        }
+                        IconButton(onClick = { showTypographySheet = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.FormatSize,
+                                contentDescription = stringResource(R.string.reader_typography)
+                            )
+                        }
+                        IconButton(onClick = viewModel::toggleBookmark) {
+                            Icon(
+                                imageVector = if (state.passage?.isBookmarked == true) {
+                                    Icons.Outlined.Bookmark
+                                } else {
+                                    Icons.Outlined.BookmarkBorder
+                                },
+                                contentDescription = stringResource(
+                                    if (state.passage?.isBookmarked == true) {
+                                        R.string.reading_unbookmark
+                                    } else {
+                                        R.string.reading_bookmark
+                                    }
+                                )
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            }
+        }
+    ) { innerPadding ->
+        val passage = state.passage
+        if (passage == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(strokeWidth = 2.dp)
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onDoubleTap = { showChrome = !showChrome })
+                    },
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    Text(
+                        text = passage.title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "${passage.language.nativeName} · ${passage.proficiencyLevel.displayLabel}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        thickness = 0.5.dp
+                    )
+
+                    state.paragraphs.forEach { tokens ->
+                        TokenizedParagraphText(
+                            tokens = tokens,
+                            fontSizeSp = settings.readerFontSizeSp,
+                            lineHeightMultiplier = settings.readerLineHeightMultiplier,
+                            onWordTap = { word -> viewModel.lookupWordOrPhrase(word) },
+                            onNonWordTap = { showChrome = !showChrome }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(64.dp))
+                }
+            }
+        }
+    }
+
+    if (showTypographySheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showTypographySheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.reader_typography),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.reader_font_size), style = MaterialTheme.typography.bodyMedium)
+                        Text("${settings.readerFontSizeSp.toInt()} sp", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Slider(
+                        value = settings.readerFontSizeSp,
+                        onValueChange = viewModel::setFontSize,
+                        valueRange = 14f..28f
+                    )
+                }
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.reader_line_spacing), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = String.format("%.2fx", settings.readerLineHeightMultiplier),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                    Slider(
+                        value = settings.readerLineHeightMultiplier,
+                        onValueChange = viewModel::setLineHeight,
+                        valueRange = 1.25f..2.15f
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+
+    if (showPhraseLookupDialog) {
+        var phrase by remember { mutableStateOf("") }
+        ModalBottomSheet(
+            onDismissRequest = { showPhraseLookupDialog = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.reader_phrase_lookup),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                OutlinedTextField(
+                    value = phrase,
+                    onValueChange = { phrase = it },
+                    placeholder = { Text(stringResource(R.string.reader_phrase_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = {
+                        showPhraseLookupDialog = false
+                        viewModel.lookupWordOrPhrase(phrase)
+                    },
+                    enabled = phrase.trim().isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.cd_search))
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+
+    if (state.lookup.isVisible) {
+        DictionaryBottomSheet(
+            lookup = state.lookup,
+            onSaveVocabulary = viewModel::saveCurrentEntryToVocabulary,
+            onLookupRelated = viewModel::lookupWordOrPhrase,
+            onDismiss = viewModel::dismissLookup
+        )
+    }
+}
+
+@Composable
+private fun TokenizedParagraphText(
+    tokens: List<TextToken>,
+    fontSizeSp: Float,
+    lineHeightMultiplier: Float,
+    onWordTap: (String) -> Unit,
+    onNonWordTap: () -> Unit
+) {
+    val annotated: AnnotatedString = remember(tokens) {
+        buildAnnotatedString {
+            tokens.forEach { token ->
+                val start = length
+                append(token.text)
+                if (token.isLookupEligible) {
+                    addStringAnnotation(
+                        tag = "WORD",
+                        annotation = token.text.trim(),
+                        start = start,
+                        end = length
+                    )
+                }
+            }
+        }
+    }
+
+    var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
+
+    Text(
+        text = annotated,
+        style = MaterialTheme.typography.bodyLarge.copy(
+            fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp * lineHeightMultiplier).sp,
+            color = MaterialTheme.colorScheme.onBackground
+        ),
+        onTextLayout = { layoutResult = it },
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(annotated) {
+                detectTapGestures(
+                    onTap = { offset ->
+                        val layout = layoutResult ?: return@detectTapGestures
+                        val charOffset = layout.getOffsetForPosition(offset)
+                        val hit = annotated
+                            .getStringAnnotations(tag = "WORD", start = charOffset, end = charOffset)
+                            .firstOrNull()
+                        if (hit != null && hit.item.isNotBlank()) {
+                            onWordTap(hit.item)
+                        } else {
+                            onNonWordTap()
+                        }
+                    }
+                )
+            }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun DictionaryBottomSheet(
+    lookup: LookupUiState,
+    onSaveVocabulary: (DictionaryEntry) -> Unit,
+    onLookupRelated: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            when {
+                lookup.isLoading -> {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(vertical = 20.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = "${stringResource(R.string.dictionary_looking_up)} ${lookup.query}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+
+                lookup.result is DictionaryLookupResult.Found -> {
+                    val entry = lookup.result.entry
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = entry.headword,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val subtitle = buildList {
+                                entry.readingKana?.takeIf { it.isNotBlank() && it != entry.headword }?.let { add(it) }
+                                entry.phonetic?.takeIf { it.isNotBlank() }?.let { add(it) }
+                            }.joinToString(" · ")
+                            if (subtitle.isNotEmpty()) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            entry.kanjiInfo?.let { kanji ->
+                                Text(
+                                    text = kanji,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text(
+                                text = sourceLabel(entry.source),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    entry.senses.forEachIndexed { index, sense ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (sense.partOfSpeech.isNotBlank()) {
+                                Text(
+                                    text = sense.partOfSpeech,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontStyle = FontStyle.Italic),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Text(
+                                text = "${index + 1}. ${sense.definition}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            sense.example?.takeIf { it.isNotBlank() }?.let { ex ->
+                                Text(
+                                    text = "“$ex”",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (sense.synonyms.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.dictionary_synonyms),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    sense.synonyms.forEach { syn ->
+                                        AssistChip(
+                                            onClick = { onLookupRelated(syn) },
+                                            label = { Text(syn, style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
+                                }
+                            }
+                            if (sense.antonyms.isNotEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.dictionary_antonyms),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    sense.antonyms.forEach { ant ->
+                                        AssistChip(
+                                            onClick = { onLookupRelated(ant) },
+                                            label = { Text(ant, style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    if (lookup.isSavedToVocab) {
+                        FilledTonalButton(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(stringResource(R.string.dictionary_saved_vocab))
+                        }
+                    } else {
+                        Button(
+                            onClick = { onSaveVocabulary(entry) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.dictionary_save_vocab))
+                        }
+                    }
+                }
+
+                lookup.result is DictionaryLookupResult.NotFound -> {
+                    Text(
+                        text = stringResource(R.string.dictionary_not_found, lookup.query),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (!lookup.result.searchedOnline) {
+                        Text(
+                            text = stringResource(R.string.dictionary_offline_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                lookup.result is DictionaryLookupResult.Error -> {
+                    Text(
+                        text = lookup.result.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun sourceLabel(source: DictionarySource): String = when (source) {
+    DictionarySource.OFFLINE_CACHE -> stringResource(R.string.dictionary_source_cache)
+    DictionarySource.OFFLINE_STARTER -> stringResource(R.string.dictionary_source_starter)
+    DictionarySource.ONLINE_FREE_DICTIONARY -> stringResource(R.string.dictionary_source_online_en)
+    DictionarySource.ONLINE_JISHO -> stringResource(R.string.dictionary_source_online_ja)
+}

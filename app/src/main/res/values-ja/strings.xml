@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clearly</string>
+
+    <!-- Primary Navigation -->
+    <string name="nav_speaking">スピーキング</string>
+    <string name="nav_reading">リーディング</string>
+    <string name="nav_settings">設定</string>
+    <string name="cd_back">戻る</string>
+    <string name="cd_settings">設定を開く</string>
+    <string name="cd_search">検索</string>
+    <string name="cd_clear_search">検索をクリア</string>
+    <string name="cd_more_options">その他の操作</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">保存</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_delete">削除</string>
+    <string name="action_rename">名前を変更</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_open_settings">設定を開く</string>
+    <string name="action_grant_permission">権限を許可</string>
+
+    <!-- Speaking -->
+    <string name="speaking_title">スピーキング</string>
+    <string name="speaking_record_audio">音声を録音</string>
+    <string name="speaking_record_video">動画を録画</string>
+    <string name="speaking_library_heading">録音・録画ライブラリ</string>
+    <string name="speaking_search_hint">録音を検索…</string>
+    <string name="speaking_sort_newest">新しい順</string>
+    <string name="speaking_sort_oldest">古い順</string>
+    <string name="speaking_sort_name">名前順</string>
+    <string name="speaking_empty_title">まだ録音がありません</string>
+    <string name="speaking_empty_subtitle">上のボタンから音声または動画の練習を開始できます。</string>
+    <string name="speaking_type_audio">音声</string>
+    <string name="speaking_type_video">動画</string>
+    <string name="speaking_missing_file">端末上にファイルが見つかりません</string>
+    <string name="speaking_rename_title">名前を変更</string>
+    <string name="speaking_name_label">録音名</string>
+    <string name="speaking_delete_title">録音を削除しますか？</string>
+    <string name="speaking_delete_message">「%1$s」と端末内のメディアファイルを完全に削除します。</string>
+    <string name="speaking_saved_message">「%1$s」を保存しました</string>
+    <string name="speaking_save_failed">保存されたファイルを確認できませんでした。</string>
+    <string name="speaking_low_storage">空き容量が不足しているため録音できません。</string>
+
+    <!-- Audio Recorder -->
+    <string name="audio_recorder_title">音声スタジオ</string>
+    <string name="audio_status_ready">録音準備完了</string>
+    <string name="audio_status_recording">録音中</string>
+    <string name="audio_status_paused">一時停止中</string>
+    <string name="audio_action_start">開始</string>
+    <string name="audio_action_pause">一時停止</string>
+    <string name="audio_action_resume">再開</string>
+    <string name="audio_action_stop_save">停止して保存</string>
+    <string name="audio_permission_rationale">音声を端末に録音するにはマイクの権限が必要です。</string>
+    <string name="audio_interrupted_focus">通話などの割り込みにより録音を一時停止しました。</string>
+    <string name="audio_notification_channel">音声録音</string>
+    <string name="audio_notification_title">音声を録音中</string>
+    <string name="audio_notification_paused">録音を一時停止中</string>
+    <string name="audio_notification_text">タップしてClearlyに戻る</string>
+
+    <!-- Video Recorder -->
+    <string name="video_recorder_title">動画スタジオ</string>
+    <string name="video_permission_rationale">動画を録画するにはカメラとマイクの権限が必要です。</string>
+    <string name="video_flip_camera">カメラを切り替え</string>
+    <string name="video_quality_standard">720p</string>
+    <string name="video_quality_high">1080p</string>
+    <string name="video_error_start">録画を開始できませんでした。</string>
+
+    <!-- Media Player -->
+    <string name="player_title">再生</string>
+    <string name="player_play">再生</string>
+    <string name="player_pause">一時停止</string>
+    <string name="player_rewind_10">10秒戻る</string>
+    <string name="player_forward_10">10秒進む</string>
+    <string name="player_file_unavailable">このファイルは存在しないか読み込めません。</string>
+
+    <!-- Reading Library -->
+    <string name="reading_title">リーディング</string>
+    <string name="reading_generate">文章を生成</string>
+    <string name="reading_add_custom">テキスト追加</string>
+    <string name="reading_vocabulary">単語帳</string>
+    <string name="reading_search_hint">文章を検索…</string>
+    <string name="reading_filter_all">すべて</string>
+    <string name="reading_filter_saved">保存済み</string>
+    <string name="reading_empty_title">まだ文章がありません</string>
+    <string name="reading_empty_subtitle">テキストの貼り付け、.txtファイルの読み込み、またはAI生成で文章を追加できます。</string>
+    <string name="reading_source_generated">AI生成</string>
+    <string name="reading_source_custom">カスタム</string>
+    <string name="reading_rename_title">タイトルを変更</string>
+    <string name="reading_title_label">タイトル</string>
+    <string name="reading_delete_title">文章を削除しますか？</string>
+    <string name="reading_delete_message">「%1$s」を削除しますか？保存した単語は単語帳に残ります。</string>
+    <string name="reading_bookmark">ブックマーク</string>
+    <string name="reading_unbookmark">ブックマーク解除</string>
+
+    <!-- Add Custom Passage -->
+    <string name="custom_passage_title">カスタム文章を追加</string>
+    <string name="custom_passage_import_txt">.txtを読み込む</string>
+    <string name="custom_passage_content_label">本文</string>
+    <string name="custom_passage_content_hint">読解用のテキストを貼り付けるか入力してください。段落は保持されます。</string>
+    <string name="custom_passage_language">言語</string>
+    <string name="custom_passage_level">難易度</string>
+    <string name="custom_passage_save">文章を保存</string>
+    <string name="custom_passage_validation_error">タイトルと本文の両方を入力してください。</string>
+    <string name="custom_passage_import_error">選択したテキストファイルを読み込めませんでした。</string>
+
+    <!-- Generate Passage -->
+    <string name="generate_title">読解文を生成</string>
+    <string name="generate_online_badge">オンラインAI通信</string>
+    <string name="generate_language">言語</string>
+    <string name="generate_level">難易度</string>
+    <string name="generate_length">長さ</string>
+    <string name="generate_length_short">短め</string>
+    <string name="generate_length_medium">標準</string>
+    <string name="generate_length_long">長め</string>
+    <string name="generate_topic_label">トピック</string>
+    <string name="generate_custom_topic_hint">または任意のトピックを入力…</string>
+    <string name="generate_button">文章を生成</string>
+    <string name="generate_loading">文章を生成しています…</string>
+    <string name="generate_not_configured">AIプロバイダーが未設定です。設定画面でGemini APIキーまたはプロキシURLを設定するか、オフラインのカスタム文章をご利用ください。</string>
+    <string name="generate_error_offline">オフラインです。生成するにはインターネット接続が必要です。</string>
+    <string name="generate_error_unauthorized">認証に失敗しました。設定画面でAPIキーを確認してください。</string>
+    <string name="generate_error_quota">APIの利用上限に達しました。しばらくしてから再試行してください。</string>
+    <string name="generate_error_timeout">通信がタイムアウトしました。もう一度お試しください。</string>
+    <string name="generate_error_generic">現在文章を生成できませんでした。</string>
+
+    <!-- Topics -->
+    <string name="topic_semiconductor">半導体技術</string>
+    <string name="topic_quantum">量子コンピューティング</string>
+    <string name="topic_architecture">コンピュータアーキテクチャ</string>
+    <string name="topic_science">科学・工学</string>
+    <string name="topic_tech_society">技術と社会</string>
+    <string name="topic_current_affairs">時事問題</string>
+    <string name="topic_general">一般教養</string>
+    <string name="topic_personal_dev">自己成長</string>
+    <string name="topic_history">歴史</string>
+
+    <!-- Passage Reader & Dictionary -->
+    <string name="reader_typography">表示設定</string>
+    <string name="reader_font_size">文字サイズ</string>
+    <string name="reader_line_spacing">行間</string>
+    <string name="reader_lookup_hint">単語をタップして辞書検索、または下の欄から語句を検索できます。</string>
+    <string name="reader_phrase_lookup">単語・熟語を検索</string>
+    <string name="reader_phrase_hint">語句を入力…</string>
+    <string name="dictionary_looking_up">検索中…</string>
+    <string name="dictionary_not_found">「%1$s」の項目が見つかりませんでした。</string>
+    <string name="dictionary_offline_note">オフライン時はキャッシュ済み項目と基本辞書のみ検索します。</string>
+    <string name="dictionary_synonyms">類義語</string>
+    <string name="dictionary_antonyms">対義語</string>
+    <string name="dictionary_save_vocab">単語帳に保存</string>
+    <string name="dictionary_saved_vocab">単語帳に保存済み</string>
+    <string name="dictionary_source_cache">オフラインキャッシュ</string>
+    <string name="dictionary_source_starter">基本オフライン辞書</string>
+    <string name="dictionary_source_online_en">オンライン · Free Dictionary</string>
+    <string name="dictionary_source_online_ja">オンライン · Jisho</string>
+
+    <!-- Vocabulary -->
+    <string name="vocab_title">単語帳</string>
+    <string name="vocab_search_hint">保存した単語を検索…</string>
+    <string name="vocab_filter_all">すべて</string>
+    <string name="vocab_empty_title">保存した単語はまだありません</string>
+    <string name="vocab_empty_subtitle">読解中に単語をタップして調べると、ここに保存できます。</string>
+    <string name="vocab_from_passage">出典: %1$s</string>
+    <string name="vocab_delete_title">単語を削除しますか？</string>
+    <string name="vocab_delete_message">「%1$s」を単語帳から削除しますか？</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定</string>
+    <string name="settings_section_appearance">外観</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_theme_system">システム</string>
+    <string name="settings_theme_light">ライト</string>
+    <string name="settings_theme_dark">ダーク</string>
+
+    <string name="settings_section_reading">リーディング初期設定</string>
+    <string name="settings_default_language">既定の言語</string>
+    <string name="settings_default_level">既定の難易度</string>
+    <string name="settings_online_dictionary">オンライン辞書フォールバック</string>
+    <string name="settings_online_dictionary_desc">ローカルキャッシュに無い語句をオンライン辞書で検索し、結果を端末に保存します。</string>
+
+    <string name="settings_section_recording">録音・録画</string>
+    <string name="settings_video_quality">動画画質</string>
+
+    <string name="settings_section_ai">AI文章生成（任意）</string>
+    <string name="settings_ai_warning">個人利用向けの注意：端末にAPIキーを保存するとクライアント側にキーが保持されます。Google AI ProサブスクリプションにはGemini APIの利用枠は含まれません。</string>
+    <string name="settings_ai_api_key">Gemini APIキー</string>
+    <string name="settings_ai_model">モデル名</string>
+    <string name="settings_ai_proxy_url">任意のバックエンドプロキシURL</string>
+    <string name="settings_ai_saved">AI設定を端末に保存しました</string>
+
+    <string name="settings_section_storage">ローカルストレージ</string>
+    <string name="settings_storage_recordings">録音・録画: 音声 %1$d 件、動画 %2$d 件 (%3$s)</string>
+    <string name="settings_storage_reading">リーディング: 文章 %1$d 件、単語 %2$d 件</string>
+    <string name="settings_storage_cache">辞書キャッシュ: %1$d 件</string>
+    <string name="settings_storage_free">端末の空き容量: %1$s</string>
+    <string name="settings_storage_paths">音声: %1$s\n動画: %2$s</string>
+    <string name="settings_clear_dict_cache">辞書キャッシュを消去</string>
+
+    <string name="settings_section_about">アプリ情報</string>
+    <string name="settings_about_version">Clearly Studio v%1$s</string>
+    <string name="settings_about_privacy">ローカルファースト設計。アカウント不要・解析送信なし・自動アップロードなし。</string>
+</resources>
