@@ -146,6 +146,8 @@
     <string name="topic_general">General knowledge</string>
     <string name="topic_personal_dev">Personal development</string>
     <string name="generate_custom_subject_label">Custom subject</string>
+    <string name="generate_save_topic">Save topic for quick use</string>
+    <string name="generate_remove_topic">Remove saved topic</string>
 
     <!-- Passage Reader Read-Aloud & Review -->
     <string name="reader_record_audio">Record audio while reading</string>
@@ -270,6 +272,15 @@
     <string name="plugins_uninstalled_toast">Removed %1$s</string>
     <string name="plugin_tts_listen">Listen (TTS)</string>
     <string name="plugin_tts_stop">Stop TTS</string>
+    <string name="plugin_tts_finished">TTS finished</string>
+    <string name="plugin_tts_progress">Paragraph %1$d / %2$d</string>
+    <string name="plugin_tts_prev">Previous paragraph</string>
+    <string name="plugin_tts_next">Next paragraph</string>
+    <string name="plugins_update_all">Update All (%1$d)</string>
+    <string name="plugins_updated_all_toast">Updated %1$d pack(s) / plugin(s)</string>
+    <string name="plugin_streak_headline">%1$d-day streak · Best %2$d</string>
+    <string name="plugin_streak_log_today">Log today</string>
+    <string name="plugin_streak_done_today">Done today</string>
     <string name="plugin_article_import_button">Import from Web URL</string>
     <string name="plugin_article_import_title">Import Web Article</string>
     <string name="plugin_article_import_action">Fetch</string>

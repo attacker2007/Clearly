@@ -13,6 +13,20 @@ Originally built for personal daily practice and shared openly so anyone can use
 
 ## Highlights
 
+## Screenshots
+
+> Drop screenshots into `docs/screenshots/` using the filenames below (and optionally copy them to `fastlane/metadata/android/en-US/images/phoneScreenshots/` for F-Droid / IzzyOnDroid).
+
+| Speaking Studio | Reading & Furigana | Multi-Dictionary | Plugin Manager |
+|---|---|---|---|
+| ![Speaking Studio](docs/screenshots/01_speaking_studio.png) | ![Japanese Reader](docs/screenshots/02_reader_furigana.png) | ![Multi-Dictionary](docs/screenshots/03_dictionary_sheet.png) | ![Plugin Manager](docs/screenshots/04_plugin_manager.png) |
+
+| Tablet / Landscape | Dark / Theme Palette |
+|---|---|
+| ![Tablet Layout](docs/screenshots/05_tablet_landscape.png) | ![Dark Theme](docs/screenshots/06_dark_theme.png) |
+
+---
+
 ### Speaking Studio
 - **Audio & Video Recording**: Foreground audio recorder with live waveform, pause/resume, interruption handling, and CameraX 720p/1080p video recording with front/rear switching.
 - **Read-Aloud Practice**: Record audio or video directly inside any reading passage and jump between your recording and its linked text without losing playback position.
@@ -58,6 +72,7 @@ Only **English** is enabled out of the box so the app stays uncluttered. Open **
 | **Anki Exporter & Flashcards** | Vocabulary | Export saved vocabulary to Anki TSV + minimal flashcard review |
 | **Community Theme Pack** | Themes | OLED True Black, Nord Frost, Solarized Paper, High Contrast |
 | **Local Archive Backup** | Sync | Portable JSON backup & restore with schema/duplicate validation |
+| **Daily Streak Builder** | Habits | Optional calm daily practice streak tracker with 7-day consistency dots |
 
 ### Testing & Feedback
 Testers and contributors are very welcome!

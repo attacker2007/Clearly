@@ -255,4 +255,19 @@ class PluginSystemTest {
         assertEquals("EN:日本語の勉強。", translated[0])
         assertFalse(translated[0].contains("["))
     }
+
+    @Test
+    fun streakTrackerComputesCurrentAndLongestStreak() {
+        val today = java.time.LocalDate.of(2026, 11, 29)
+        val dates = setOf(
+            "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", // 4-day historical best
+            "2026-11-27", "2026-11-28", "2026-11-29" // 3-day current streak
+        )
+        val snap = com.clearly.studio.data.plugin.StreakTracker.computeSnapshot(dates, today)
+        assertEquals(3, snap.currentStreakDays)
+        assertEquals(4, snap.longestStreakDays)
+        assertTrue(snap.practicedToday)
+        assertEquals(7, snap.totalPracticeDays)
+        assertEquals(listOf(true, false, false, false, true, true, true), snap.last7Days)
+    }
 }

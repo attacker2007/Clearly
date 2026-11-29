@@ -136,6 +136,30 @@ class ViewModelsTest {
         assertEquals(GenerationErrorReason.OFFLINE, vmFail.uiState.value.errorReason)
     }
 
+    @Test
+    fun generatePassageViewModelSavesAndRemovesCustomTopics() = runTest {
+        val readingRepo = FakeReadingRepository()
+        val settingsRepo = FakeSettingsRepository(AppSettings())
+        val provider = object : ContentGenerationProvider {
+            override val providerName = "Fake"
+            override suspend fun generatePassage(request: GenerationRequest, config: AiProviderConfig) =
+                GenerationResult.Error(GenerationErrorReason.NOT_CONFIGURED)
+        }
+        val vm = GeneratePassageViewModel(provider, readingRepo, settingsRepo)
+        advanceUntilIdle()
+
+        assertEquals(listOf(AppSettings.DEFAULT_TOPIC), vm.uiState.value.savedTopics)
+
+        vm.setTopic("Embedded Linux")
+        vm.saveCurrentTopic()
+        advanceUntilIdle()
+        assertEquals(listOf(AppSettings.DEFAULT_TOPIC, "Embedded Linux"), vm.uiState.value.savedTopics)
+
+        vm.removeSavedTopic("Embedded Linux")
+        advanceUntilIdle()
+        assertEquals(listOf(AppSettings.DEFAULT_TOPIC), vm.uiState.value.savedTopics)
+    }
+
     private class FakeRecordingRepository : RecordingRepository {
         private val list = MutableStateFlow<List<Recording>>(emptyList())
         override fun observeRecordings(query: String, sortOrder: RecordingSortOrder): Flow<List<Recording>> = list
@@ -207,6 +231,18 @@ class ViewModelsTest {
         override suspend fun setOnlineDictionaryFallback(enabled: Boolean) {}
         override suspend fun setEnabledDictionaryIds(ids: Set<String>) {}
         override suspend fun setDefaultDictionaryId(id: String) {}
+        override suspend fun addSavedTopic(topic: String) {
+            val cleaned = topic.trim()
+            if (cleaned.isNotEmpty() && settings.value.savedTopics.none { it.equals(cleaned, ignoreCase = true) }) {
+                settings.value = settings.value.copy(savedTopics = settings.value.savedTopics + cleaned)
+            }
+        }
+        override suspend fun removeSavedTopic(topic: String) {
+            val remaining = settings.value.savedTopics.filterNot { it.equals(topic.trim(), ignoreCase = true) }
+            settings.value = settings.value.copy(
+                savedTopics = remaining.ifEmpty { listOf(AppSettings.DEFAULT_TOPIC) }
+            )
+        }
         override suspend fun updateAiConfig(config: AiProviderConfig) {}
         override suspend fun getStorageSummary() = StorageSummary()
     }

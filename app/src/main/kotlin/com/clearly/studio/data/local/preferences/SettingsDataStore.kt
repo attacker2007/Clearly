@@ -39,6 +39,7 @@ class SettingsDataStore(context: Context) {
         val ONLINE_DICTIONARY = booleanPreferencesKey("online_dictionary_fallback")
         val ENABLED_DICTIONARIES = stringSetPreferencesKey("enabled_dictionary_ids")
         val DEFAULT_DICTIONARY = stringPreferencesKey("default_dictionary_id")
+        val SAVED_TOPICS = stringPreferencesKey("saved_topics")
         val AI_PROVIDER_TYPE = stringPreferencesKey("ai_provider_type")
         val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val AI_MODEL_NAME = stringPreferencesKey("ai_model_name")
@@ -81,6 +82,13 @@ class SettingsDataStore(context: Context) {
             defaultDictionaryId = prefs[Keys.DEFAULT_DICTIONARY]
                 ?.takeIf { it.isNotBlank() }
                 ?: AppSettings.DEFAULT_DICTIONARY_ID,
+            savedTopics = prefs[Keys.SAVED_TOPICS]
+                ?.lines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.distinctBy { it.lowercase() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf(AppSettings.DEFAULT_TOPIC),
             aiConfig = AiProviderConfig(
                 providerType = prefs[Keys.AI_PROVIDER_TYPE]
                     ?.let { runCatching { com.clearly.studio.domain.model.AiProviderType.valueOf(it) }.getOrNull() }
@@ -154,6 +162,38 @@ class SettingsDataStore(context: Context) {
             prefs[Keys.DEFAULT_DICTIONARY] = id
             val current = prefs[Keys.ENABLED_DICTIONARIES] ?: AppSettings.DEFAULT_ENABLED_DICTIONARIES
             prefs[Keys.ENABLED_DICTIONARIES] = current + id
+        }
+    }
+
+    suspend fun addSavedTopic(topic: String) {
+        val cleaned = topic.trim()
+        if (cleaned.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.SAVED_TOPICS]
+                ?.lines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf(AppSettings.DEFAULT_TOPIC)
+            if (current.none { it.equals(cleaned, ignoreCase = true) }) {
+                prefs[Keys.SAVED_TOPICS] = (current + cleaned).joinToString("\n")
+            }
+        }
+    }
+
+    suspend fun removeSavedTopic(topic: String) {
+        val cleaned = topic.trim()
+        if (cleaned.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.SAVED_TOPICS]
+                ?.lines()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf(AppSettings.DEFAULT_TOPIC)
+            val remaining = current.filterNot { it.equals(cleaned, ignoreCase = true) }
+            prefs[Keys.SAVED_TOPICS] = (if (remaining.isEmpty()) listOf(AppSettings.DEFAULT_TOPIC) else remaining)
+                .joinToString("\n")
         }
     }
 

@@ -24,7 +24,8 @@ data class GeneratePassageUiState(
     val language: ReadingLanguage = ReadingLanguage.ENGLISH,
     val level: ProficiencyLevel = ProficiencyLevel.IELTS_7,
     val length: ReadingLength = ReadingLength.MEDIUM,
-    val topic: String = "Semiconductor technology",
+    val topic: String = com.clearly.studio.domain.model.AppSettings.DEFAULT_TOPIC,
+    val savedTopics: List<String> = listOf(com.clearly.studio.domain.model.AppSettings.DEFAULT_TOPIC),
     val isLoading: Boolean = false,
     val isAiConfigured: Boolean = false,
     val errorReason: GenerationErrorReason? = null,
@@ -48,6 +49,7 @@ class GeneratePassageViewModel(
                     val defaultLevel = settings.defaultProficiencyFor(current.language)
                     current.copy(
                         isAiConfigured = settings.aiConfig.isConfigured,
+                        savedTopics = settings.savedTopics,
                         level = if (current.level.language == current.language) current.level else defaultLevel
                     )
                 }
@@ -79,6 +81,20 @@ class GeneratePassageViewModel(
 
     fun setTopic(topic: String) {
         _uiState.update { it.copy(topic = topic, errorReason = null) }
+    }
+
+    fun saveCurrentTopic() {
+        val cleaned = _uiState.value.topic.trim()
+        if (cleaned.isEmpty()) return
+        viewModelScope.launch {
+            settingsRepository.addSavedTopic(cleaned)
+        }
+    }
+
+    fun removeSavedTopic(topic: String) {
+        viewModelScope.launch {
+            settingsRepository.removeSavedTopic(topic)
+        }
     }
 
     fun generate() {

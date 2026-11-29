@@ -79,6 +79,8 @@ interface SettingsRepository {
     suspend fun setOnlineDictionaryFallback(enabled: Boolean)
     suspend fun setEnabledDictionaryIds(ids: Set<String>)
     suspend fun setDefaultDictionaryId(id: String)
+    suspend fun addSavedTopic(topic: String)
+    suspend fun removeSavedTopic(topic: String)
     suspend fun updateAiConfig(config: AiProviderConfig)
     suspend fun getStorageSummary(): StorageSummary
 }

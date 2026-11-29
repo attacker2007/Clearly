@@ -146,6 +146,17 @@
       "description": "Export and restore a portable local JSON archive of your reading passages, vocabulary, and plugin configuration.",
       "license": "MIT",
       "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/local-backup/plugin.json"
+    },
+    {
+      "id": "clearly.plugin.streak-tracker",
+      "name": "Daily Streak Builder",
+      "version": "1.0.0",
+      "minAppVersion": "1.0.0",
+      "author": "Clearly Community",
+      "category": "HABITS",
+      "description": "Optional, calm daily practice streak tracker showing your current streak, best streak, and 7-day consistency strip.",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/streak-tracker/plugin.json"
     }
   ]
 }

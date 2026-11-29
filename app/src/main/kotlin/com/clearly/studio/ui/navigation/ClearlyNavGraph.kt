@@ -238,12 +238,20 @@ fun ClearlyNavGraph(
                         ReadingLibraryViewModel(container.readingRepository)
                     }
                 )
+                val streakState by container.streakTracker.state.collectAsStateWithLifecycle()
                 ReadingScreen(
                     viewModel = vm,
+                    streakSnapshot = if (PluginIds.STREAK_TRACKER in enabledPlugins) streakState else null,
+                    onLogPracticeToday = { container.streakTracker.recordPracticeToday() },
                     onOpenGenerate = { navController.navigate(Routes.GENERATE_PASSAGE) },
                     onOpenAddCustom = { navController.navigate(Routes.ADD_CUSTOM_PASSAGE) },
                     onOpenVocabulary = { navController.navigate(Routes.VOCABULARY) },
-                    onOpenPassage = { id -> navController.navigate(Routes.passageReader(id)) },
+                    onOpenPassage = { id ->
+                        if (PluginIds.STREAK_TRACKER in enabledPlugins) {
+                            container.streakTracker.recordPracticeToday()
+                        }
+                        navController.navigate(Routes.passageReader(id))
+                    },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) }
                 )
             }

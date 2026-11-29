@@ -120,6 +120,9 @@
     <string name="generate_topic_label">الموضوع</string>
     <string name="generate_custom_subject_label">موضوع مخصص</string>
     <string name="generate_custom_topic_hint">أو أدخل أي موضوع مخصص…</string>
+    <string name="topic_general">المعرفة العامة</string>
+    <string name="generate_save_topic">حفظ الموضوع للاستخدام السريع</string>
+    <string name="generate_remove_topic">إزالة الموضوع المحفوظ</string>
     <string name="generate_button">توليد النص</string>
     <string name="generate_loading">جارٍ توليد النص…</string>
     <string name="generate_not_configured">لم يتم إعداد مزود ذكاء اصطناعي بعد. أضف مفتاح API في الإعدادات أو استخدم النص المخصص دون إنترنت.</string>
@@ -215,6 +218,15 @@
     <string name="plugins_uninstalled_toast">تمت إزالة %1$s</string>
     <string name="plugin_tts_listen">استماع (TTS)</string>
     <string name="plugin_tts_stop">إيقاف</string>
+    <string name="plugin_tts_finished">انتهى الاستماع</string>
+    <string name="plugin_tts_progress">الفقرة %1$d / %2$d</string>
+    <string name="plugin_tts_prev">الفقرة السابقة</string>
+    <string name="plugin_tts_next">الفقرة التالية</string>
+    <string name="plugins_update_all">تحديث الكل (%1$d)</string>
+    <string name="plugins_updated_all_toast">تم تحديث %1$d إضافة / حزمة</string>
+    <string name="plugin_streak_headline">سلسلة %1$d يوم · الأفضل %2$d</string>
+    <string name="plugin_streak_log_today">تسجيل اليوم</string>
+    <string name="plugin_streak_done_today">تم اليوم</string>
     <string name="plugin_article_import_button">استيراد من رابط ويب</string>
     <string name="plugin_article_import_title">استيراد مقال ويب</string>
     <string name="plugin_article_import_action">جلب</string>

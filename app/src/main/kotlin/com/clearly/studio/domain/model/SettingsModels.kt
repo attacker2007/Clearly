@@ -55,6 +55,7 @@ data class AppSettings(
     val enableOnlineDictionaryFallback: Boolean = true,
     val enabledDictionaryIds: Set<String> = DEFAULT_ENABLED_DICTIONARIES,
     val defaultDictionaryId: String = DEFAULT_DICTIONARY_ID,
+    val savedTopics: List<String> = listOf(DEFAULT_TOPIC),
     val aiConfig: AiProviderConfig = AiProviderConfig()
 ) {
     fun defaultProficiencyFor(language: ReadingLanguage): ProficiencyLevel = when (language) {
@@ -64,6 +65,7 @@ data class AppSettings(
     }
 
     companion object {
+        const val DEFAULT_TOPIC = "General knowledge"
         const val DEFAULT_DICTIONARY_ID = "free_dictionary"
         val DEFAULT_ENABLED_DICTIONARIES: Set<String> = setOf(
             "offline_starter",

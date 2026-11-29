@@ -215,6 +215,12 @@ class SettingsRepositoryImpl(
     override suspend fun setDefaultDictionaryId(id: String) =
         dataStore.setDefaultDictionaryId(id)
 
+    override suspend fun addSavedTopic(topic: String) =
+        dataStore.addSavedTopic(topic)
+
+    override suspend fun removeSavedTopic(topic: String) =
+        dataStore.removeSavedTopic(topic)
+
     override suspend fun updateAiConfig(config: AiProviderConfig) = dataStore.updateAiConfig(config)
 
     override suspend fun getStorageSummary(): StorageSummary = StorageSummary(

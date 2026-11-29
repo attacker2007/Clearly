@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,10 +43,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
+import com.clearly.studio.domain.model.AppSettings
 import com.clearly.studio.domain.model.ProficiencyLevel
 import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.ReadingLength
-import com.clearly.studio.domain.model.ReadingTopicPreset
 import com.clearly.studio.domain.provider.GenerationErrorReason
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -203,16 +205,39 @@ fun GeneratePassageScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                ReadingTopicPreset.entries.forEach { preset ->
-                    val label = topicLabel(preset)
+                state.savedTopics.forEach { saved ->
+                    val displayLabel = if (saved.equals(AppSettings.DEFAULT_TOPIC, ignoreCase = true)) {
+                        stringResource(R.string.topic_general)
+                    } else {
+                        saved
+                    }
                     FilterChip(
-                        selected = state.topic.equals(preset.englishPromptLabel, ignoreCase = true) ||
-                            state.topic.equals(label, ignoreCase = true),
-                        onClick = { viewModel.setTopic(preset.englishPromptLabel) },
-                        label = { Text(label) }
+                        selected = state.topic.trim().equals(saved, ignoreCase = true) ||
+                            state.topic.trim().equals(displayLabel, ignoreCase = true),
+                        onClick = { viewModel.setTopic(saved) },
+                        label = { Text(displayLabel) },
+                        trailingIcon = if (state.savedTopics.size > 1) {
+                            {
+                                IconButton(
+                                    onClick = { viewModel.removeSavedTopic(saved) },
+                                    modifier = Modifier.size(18.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Close,
+                                        contentDescription = stringResource(R.string.generate_remove_topic),
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        }
                     )
                 }
             }
+
+            val canSaveTopic = state.topic.trim().isNotEmpty() &&
+                state.savedTopics.none { it.equals(state.topic.trim(), ignoreCase = true) }
 
             OutlinedTextField(
                 value = state.topic,
@@ -220,8 +245,29 @@ fun GeneratePassageScreen(
                 label = { Text(stringResource(R.string.generate_custom_subject_label)) },
                 placeholder = { Text(stringResource(R.string.generate_custom_topic_hint)) },
                 singleLine = true,
+                trailingIcon = {
+                    if (canSaveTopic) {
+                        IconButton(onClick = viewModel::saveCurrentTopic) {
+                            Icon(
+                                imageVector = Icons.Outlined.Add,
+                                contentDescription = stringResource(R.string.generate_save_topic)
+                            )
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
+            if (canSaveTopic) {
+                OutlinedButton(onClick = viewModel::saveCurrentTopic) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(stringResource(R.string.generate_save_topic))
+                }
+            }
 
             state.errorReason?.let { reason ->
                 val message = when (reason) {
@@ -277,26 +323,4 @@ fun GeneratePassageScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
-}
-
-@Composable
-private fun topicLabel(preset: ReadingTopicPreset): String = when (preset) {
-    ReadingTopicPreset.SEMICONDUCTOR_TECHNOLOGY -> stringResource(R.string.topic_semiconductor)
-    ReadingTopicPreset.QUANTUM_COMPUTING -> stringResource(R.string.topic_quantum)
-    ReadingTopicPreset.COMPUTER_ARCHITECTURE -> stringResource(R.string.topic_architecture)
-    ReadingTopicPreset.ARTIFICIAL_INTELLIGENCE -> stringResource(R.string.topic_ai)
-    ReadingTopicPreset.CYBERSECURITY -> stringResource(R.string.topic_cybersecurity)
-    ReadingTopicPreset.SCIENCE_AND_ENGINEERING -> stringResource(R.string.topic_science)
-    ReadingTopicPreset.TECHNOLOGY_AND_SOCIETY -> stringResource(R.string.topic_tech_society)
-    ReadingTopicPreset.ECONOMICS_AND_FINANCE -> stringResource(R.string.topic_economics)
-    ReadingTopicPreset.MEDICINE_AND_NEUROSCIENCE -> stringResource(R.string.topic_medicine)
-    ReadingTopicPreset.CLIMATE_AND_ENERGY -> stringResource(R.string.topic_climate)
-    ReadingTopicPreset.SPACE_AND_ASTRONOMY -> stringResource(R.string.topic_space)
-    ReadingTopicPreset.CURRENT_AFFAIRS -> stringResource(R.string.topic_current_affairs)
-    ReadingTopicPreset.HISTORY -> stringResource(R.string.topic_history)
-    ReadingTopicPreset.PHILOSOPHY_AND_ETHICS -> stringResource(R.string.topic_philosophy)
-    ReadingTopicPreset.LITERATURE_AND_LINGUISTICS -> stringResource(R.string.topic_literature)
-    ReadingTopicPreset.JAPANESE_CULTURE_AND_SOCIETY -> stringResource(R.string.topic_japanese_culture)
-    ReadingTopicPreset.GENERAL_KNOWLEDGE -> stringResource(R.string.topic_general)
-    ReadingTopicPreset.PERSONAL_DEVELOPMENT -> stringResource(R.string.topic_personal_dev)
 }

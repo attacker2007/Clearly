@@ -1,0 +1,11 @@
+{
+  "id": "clearly.plugin.streak-tracker",
+  "name": "Daily Streak Builder",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "author": "Clearly Community",
+  "category": "HABITS",
+  "license": "MIT",
+  "description": "Optional, calm daily practice streak tracker showing your current streak, best streak, and 7-day consistency strip.",
+  "changelog": "1.0.0: Local-first daily streak tracker with automatic practice logging."
+}

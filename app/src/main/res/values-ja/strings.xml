@@ -146,6 +146,8 @@
     <string name="topic_general">一般教養</string>
     <string name="topic_personal_dev">自己成長</string>
     <string name="generate_custom_subject_label">カスタムテーマ</string>
+    <string name="generate_save_topic">テーマを保存</string>
+    <string name="generate_remove_topic">保存済みテーマを削除</string>
 
     <!-- Passage Reader Read-Aloud & Review -->
     <string name="reader_record_audio">読み上げを音声録音</string>
@@ -270,6 +272,15 @@
     <string name="plugins_uninstalled_toast">%1$s を削除しました</string>
     <string name="plugin_tts_listen">読み上げ (TTS)</string>
     <string name="plugin_tts_stop">読み上げ停止</string>
+    <string name="plugin_tts_finished">読み上げ完了</string>
+    <string name="plugin_tts_progress">段落 %1$d / %2$d</string>
+    <string name="plugin_tts_prev">前の段落</string>
+    <string name="plugin_tts_next">次の段落</string>
+    <string name="plugins_update_all">すべて更新 (%1$d)</string>
+    <string name="plugins_updated_all_toast">%1$d 件のパック・プラグインを更新しました</string>
+    <string name="plugin_streak_headline">%1$d日連続 · 最高 %2$d日</string>
+    <string name="plugin_streak_log_today">今日を記録</string>
+    <string name="plugin_streak_done_today">本日完了</string>
     <string name="plugin_article_import_button">Web記事URLから取り込む</string>
     <string name="plugin_article_import_title">Web記事を取り込む</string>
     <string name="plugin_article_import_action">取得</string>

@@ -106,6 +106,20 @@ class PluginManager(
     }
 
     /**
+     * Downloads and installs all available updates for currently installed packs & plugins.
+     */
+    suspend fun updateAllAvailable(): Int = withContext(Dispatchers.IO) {
+        val toUpdate = _plugins.value.filter { it.hasUpdate }.map { it.id }
+        var updatedCount = 0
+        for (id in toUpdate) {
+            if (installOrUpdate(id).isSuccess) {
+                updatedCount++
+            }
+        }
+        updatedCount
+    }
+
+    /**
      * Adds a community plugin catalog URL OR a direct single-plugin `plugin.json` URL.
      */
     suspend fun addCommunityUrl(rawUrl: String): Result<String> = withContext(Dispatchers.IO) {
@@ -352,7 +366,8 @@ class PluginManager(
         val req = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
-            .header("User-Agent", "ClearlyStudio/0.2 (Android)")
+            .header("Cache-Control", "no-cache")
+            .header("User-Agent", "ClearlyStudio/1.0 (Android)")
             .build()
         httpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) return@use null

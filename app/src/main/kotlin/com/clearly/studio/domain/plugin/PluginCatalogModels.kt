@@ -15,6 +15,7 @@ object PluginIds {
     const val ANKI_EXPORT = "clearly.plugin.anki-export"
     const val COMMUNITY_THEMES = "clearly.plugin.community-themes"
     const val LOCAL_BACKUP = "clearly.plugin.local-backup"
+    const val STREAK_TRACKER = "clearly.plugin.streak-tracker"
 }
 
 @Serializable

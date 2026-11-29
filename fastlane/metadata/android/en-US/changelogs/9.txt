@@ -1,0 +1,6 @@
+Clearly v1.0.1:
+- Customizable quick-use topics (starts with General knowledge only; save and remove your own topics).
+- Full TTS playback controls (Play/Pause, Previous/Next paragraph, speed cycle, progress, and Finished state).
+- Fixed app launcher icon across all tablet and phone launchers (pure vector adaptive icon + regenerated mipmap PNGs).
+- Automatic online update checks and one-tap Update All for Language Packs and Plugins.
+- New optional Daily Streak Builder plugin (opt-in habit tracker with 7-day strip).

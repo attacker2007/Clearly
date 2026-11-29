@@ -15,6 +15,7 @@ import com.clearly.studio.data.local.db.ClearlyDatabase
 import com.clearly.studio.data.local.preferences.SettingsDataStore
 import com.clearly.studio.data.plugin.FullTextTranslationService
 import com.clearly.studio.data.plugin.PluginManager
+import com.clearly.studio.data.plugin.StreakTracker
 import com.clearly.studio.data.plugin.WebArticleExtractor
 import com.clearly.studio.data.repository.ReadingRepositoryImpl
 import com.clearly.studio.data.repository.RecordingRepositoryImpl
@@ -118,6 +119,11 @@ class AppContainer(context: Context) {
 
     val fullTextTranslationService: FullTextTranslationService = FullTextTranslationService(
         translationProvider = pluginRegistry.translationProviders().firstOrNull()
+    )
+
+    val streakTracker: StreakTracker = StreakTracker(
+        context = appContext,
+        json = json
     )
 
     val dictionaryRepository: DictionaryRepository = CompositeDictionaryRepository(

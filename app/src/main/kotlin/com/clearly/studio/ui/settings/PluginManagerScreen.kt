@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -86,10 +87,20 @@ fun PluginManagerScreen(
     val plugins by pluginManager.plugins.collectAsStateWithLifecycle()
     var selectedCategory by remember(initialCategory) { mutableStateOf(initialCategory) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
+    var isUpdatingAll by remember { mutableStateOf(false) }
     var busyPluginId by remember { mutableStateOf<String?>(null) }
     var showAddUrlDialog by remember { mutableStateOf(false) }
     var communityUrlInput by remember { mutableStateOf("") }
     var restoreReportDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    // Automatically check online catalog & manifests for updates when opening Plugin Manager
+    LaunchedEffect(Unit) {
+        isCheckingUpdates = true
+        runCatching { pluginManager.checkForUpdates() }
+        isCheckingUpdates = false
+    }
+
+    val availableUpdateCount = remember(plugins) { plugins.count { it.hasUpdate } }
 
     val categories = remember(plugins) {
         plugins.map { it.manifest.category }.distinct()
@@ -280,6 +291,27 @@ fun PluginManagerScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            if (availableUpdateCount > 0) {
+                item {
+                    Button(
+                        enabled = !isUpdatingAll,
+                        onClick = {
+                            isUpdatingAll = true
+                            scope.launch {
+                                val updated = pluginManager.updateAllAvailable()
+                                isUpdatingAll = false
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.plugins_updated_all_toast, updated)
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.plugins_update_all, availableUpdateCount))
+                    }
+                }
             }
 
             if (categories.isNotEmpty()) {

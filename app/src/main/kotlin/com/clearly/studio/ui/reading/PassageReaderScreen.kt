@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,6 +52,8 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Videocam
@@ -80,6 +85,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -150,9 +157,38 @@ fun PassageReaderScreen(
     var showPhraseLookupDialog by remember { mutableStateOf(false) }
     var showRecordingsSheet by remember { mutableStateOf(false) }
     var showAudioRecorderBar by remember { mutableStateOf(false) }
+    var showTtsControlsBar by remember { mutableStateOf(false) }
     var restoredScroll by remember(passageId) { mutableStateOf(false) }
     var isTtsSpeaking by remember { mutableStateOf(false) }
+    var isTtsFinished by remember { mutableStateOf(false) }
+    var ttsParagraphIndex by remember(passageId) { mutableIntStateOf(0) }
+    var ttsSpeechRate by remember { mutableFloatStateOf(1.0f) }
     var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+
+    val speakParagraphAt: (Int) -> Unit = remember(state.rawParagraphs, state.passage, ttsEngine, ttsSpeechRate) {
+        { index ->
+            val engine = ttsEngine
+            val passage = state.passage
+            val paras = state.rawParagraphs
+            if (engine != null && passage != null && paras.isNotEmpty() && index in paras.indices) {
+                val locale = when (passage.language) {
+                    ReadingLanguage.JAPANESE -> Locale.JAPANESE
+                    ReadingLanguage.ARABIC -> Locale.forLanguageTag("ar")
+                    ReadingLanguage.SPANISH -> Locale.forLanguageTag("es")
+                    ReadingLanguage.FRENCH -> Locale.FRENCH
+                    ReadingLanguage.ENGLISH -> Locale.ENGLISH
+                }
+                engine.language = locale
+                engine.setSpeechRate(ttsSpeechRate)
+                val cleanText = JapaneseScriptHelper.stripFurigana(paras[index])
+                ttsParagraphIndex = index
+                isTtsFinished = false
+                isTtsSpeaking = true
+                engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "para_$index")
+            }
+        }
+    }
 
     DisposableEffect(ttsReadAloudEnabled, context) {
         if (ttsReadAloudEnabled) {
@@ -168,6 +204,47 @@ fun PassageReaderScreen(
             ttsEngine?.shutdown()
             ttsEngine = null
             isTtsSpeaking = false
+            isTtsFinished = false
+        }
+    }
+
+    DisposableEffect(ttsEngine, state.rawParagraphs, ttsSpeechRate) {
+        ttsEngine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                mainHandler.post {
+                    isTtsSpeaking = true
+                    isTtsFinished = false
+                }
+            }
+
+            override fun onDone(utteranceId: String?) {
+                mainHandler.post {
+                    val doneIndex = utteranceId?.removePrefix("para_")?.toIntOrNull() ?: ttsParagraphIndex
+                    val nextIndex = doneIndex + 1
+                    if (nextIndex < state.rawParagraphs.size) {
+                        speakParagraphAt(nextIndex)
+                    } else {
+                        isTtsSpeaking = false
+                        isTtsFinished = true
+                    }
+                }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                mainHandler.post {
+                    isTtsSpeaking = false
+                }
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                mainHandler.post {
+                    isTtsSpeaking = false
+                }
+            }
+        })
+        onDispose {
+            ttsEngine?.setOnUtteranceProgressListener(null)
         }
     }
 
@@ -341,36 +418,78 @@ fun PassageReaderScreen(
             }
         },
         bottomBar = {
-            if (showAudioRecorderBar && state.passage != null) {
-                val passage = state.passage!!
-                DockedAudioReadAloudBar(
-                    recorderState = recorderState,
-                    onStart = {
-                        context.startService(Intent(context, AudioRecordingService::class.java))
-                        boundService?.startRecording()
-                    },
-                    onPause = { boundService?.pauseRecording() },
-                    onResume = { boundService?.resumeRecording() },
-                    onStopSave = {
-                        scope.launch {
-                            val saved = boundService?.stopAndSave(
-                                passageId = passage.id,
-                                passageTitle = passage.title
-                            )
-                            if (saved != null) {
-                                showAudioRecorderBar = false
-                                snackbarHostState.showSnackbar(
-                                    context.getString(R.string.speaking_saved_message, saved.name)
-                                )
+            Column {
+                if (showTtsControlsBar && ttsReadAloudEnabled && state.rawParagraphs.isNotEmpty()) {
+                    DockedTtsPlayerBar(
+                        isSpeaking = isTtsSpeaking,
+                        isFinished = isTtsFinished,
+                        currentParagraph = ttsParagraphIndex + 1,
+                        totalParagraphs = state.rawParagraphs.size,
+                        speechRate = ttsSpeechRate,
+                        onPrevious = {
+                            val prev = (ttsParagraphIndex - 1).coerceAtLeast(0)
+                            speakParagraphAt(prev)
+                        },
+                        onPlayPause = {
+                            if (isTtsSpeaking) {
+                                ttsEngine?.stop()
+                                isTtsSpeaking = false
                             } else {
-                                snackbarHostState.showSnackbar(
-                                    context.getString(R.string.speaking_save_failed)
-                                )
+                                val startIdx = if (isTtsFinished) 0 else ttsParagraphIndex.coerceIn(0, state.rawParagraphs.lastIndex)
+                                speakParagraphAt(startIdx)
                             }
+                        },
+                        onNext = {
+                            val next = (ttsParagraphIndex + 1).coerceAtMost(state.rawParagraphs.lastIndex)
+                            speakParagraphAt(next)
+                        },
+                        onCycleSpeed = {
+                            val rates = listOf(0.75f, 1.0f, 1.25f, 1.5f)
+                            val nextRate = rates[(rates.indexOf(ttsSpeechRate) + 1) % rates.size]
+                            ttsSpeechRate = nextRate
+                            if (isTtsSpeaking) {
+                                speakParagraphAt(ttsParagraphIndex)
+                            }
+                        },
+                        onClose = {
+                            ttsEngine?.stop()
+                            isTtsSpeaking = false
+                            isTtsFinished = false
+                            showTtsControlsBar = false
                         }
-                    },
-                    onClose = { showAudioRecorderBar = false }
-                )
+                    )
+                }
+                if (showAudioRecorderBar && state.passage != null) {
+                    val passage = state.passage!!
+                    DockedAudioReadAloudBar(
+                        recorderState = recorderState,
+                        onStart = {
+                            context.startService(Intent(context, AudioRecordingService::class.java))
+                            boundService?.startRecording()
+                        },
+                        onPause = { boundService?.pauseRecording() },
+                        onResume = { boundService?.resumeRecording() },
+                        onStopSave = {
+                            scope.launch {
+                                val saved = boundService?.stopAndSave(
+                                    passageId = passage.id,
+                                    passageTitle = passage.title
+                                )
+                                if (saved != null) {
+                                    showAudioRecorderBar = false
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.speaking_saved_message, saved.name)
+                                    )
+                                } else {
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(R.string.speaking_save_failed)
+                                    )
+                                }
+                            }
+                        },
+                        onClose = { showAudioRecorderBar = false }
+                    )
+                }
             }
         }
     ) { innerPadding ->
@@ -455,36 +574,29 @@ fun PassageReaderScreen(
                         if (ttsReadAloudEnabled) {
                             AssistChip(
                                 onClick = {
-                                    val engine = ttsEngine
+                                    showTtsControlsBar = true
                                     if (isTtsSpeaking) {
-                                        engine?.stop()
+                                        ttsEngine?.stop()
                                         isTtsSpeaking = false
-                                    } else if (engine != null) {
-                                        val locale = when (passage.language) {
-                                            ReadingLanguage.JAPANESE -> Locale.JAPANESE
-                                            ReadingLanguage.ARABIC -> Locale.forLanguageTag("ar")
-                                            ReadingLanguage.SPANISH -> Locale.forLanguageTag("es")
-                                            ReadingLanguage.FRENCH -> Locale.FRENCH
-                                            ReadingLanguage.ENGLISH -> Locale.ENGLISH
-                                        }
-                                        engine.language = locale
-                                        val cleanText = JapaneseScriptHelper.stripFurigana(passage.content)
-                                        engine.speak(cleanText.take(3500), TextToSpeech.QUEUE_FLUSH, null, "clearly_tts")
-                                        isTtsSpeaking = true
+                                    } else {
+                                        val startIdx = if (isTtsFinished) 0 else ttsParagraphIndex.coerceIn(0, (state.rawParagraphs.size - 1).coerceAtLeast(0))
+                                        speakParagraphAt(startIdx)
                                     }
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (isTtsSpeaking) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp,
+                                        imageVector = if (isTtsSpeaking) Icons.Outlined.Pause else Icons.AutoMirrored.Outlined.VolumeUp,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 },
                                 label = {
                                     Text(
-                                        text = stringResource(
-                                            if (isTtsSpeaking) R.string.plugin_tts_stop else R.string.plugin_tts_listen
-                                        ),
+                                        text = when {
+                                            isTtsSpeaking -> stringResource(R.string.player_pause)
+                                            isTtsFinished -> stringResource(R.string.plugin_tts_finished)
+                                            else -> stringResource(R.string.plugin_tts_listen)
+                                        },
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
@@ -753,6 +865,96 @@ fun PassageReaderScreen(
             onLookupRelated = { word -> viewModel.lookupWordOrPhrase(word) },
             onDismiss = viewModel::dismissLookup
         )
+    }
+}
+
+@Composable
+private fun DockedTtsPlayerBar(
+    isSpeaking: Boolean,
+    isFinished: Boolean,
+    currentParagraph: Int,
+    totalParagraphs: Int,
+    speechRate: Float,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onClose: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isFinished) {
+                        stringResource(R.string.plugin_tts_finished)
+                    } else {
+                        stringResource(R.string.plugin_tts_progress, currentParagraph, totalParagraphs)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isFinished) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "${speechRate}x",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                IconButton(
+                    onClick = onPrevious,
+                    enabled = currentParagraph > 1
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipPrevious,
+                        contentDescription = stringResource(R.string.plugin_tts_prev)
+                    )
+                }
+                FilledTonalButton(
+                    onClick = onPlayPause,
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        imageVector = if (isSpeaking) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                        contentDescription = stringResource(if (isSpeaking) R.string.player_pause else R.string.player_play),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onNext,
+                    enabled = currentParagraph < totalParagraphs
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SkipNext,
+                        contentDescription = stringResource(R.string.plugin_tts_next)
+                    )
+                }
+                AssistChip(
+                    onClick = onCycleSpeed,
+                    label = { Text("${speechRate}x", style = MaterialTheme.typography.labelSmall) }
+                )
+                IconButton(onClick = onClose) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.action_close)
+                    )
+                }
+            }
+        }
     }
 }
 
