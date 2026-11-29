@@ -6,10 +6,12 @@ import com.clearly.studio.data.tokenizer.PassageTextTokenizer
 import com.clearly.studio.domain.model.DictionaryEntry
 import com.clearly.studio.domain.model.DictionaryLookupResult
 import com.clearly.studio.domain.model.ReadingPassage
+import com.clearly.studio.domain.model.Recording
 import com.clearly.studio.domain.model.TextToken
 import com.clearly.studio.domain.model.VocabularyItem
 import com.clearly.studio.domain.repository.DictionaryRepository
 import com.clearly.studio.domain.repository.ReadingRepository
+import com.clearly.studio.domain.repository.RecordingRepository
 import com.clearly.studio.domain.repository.SettingsRepository
 import com.clearly.studio.domain.repository.VocabularyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,11 +34,13 @@ data class LookupUiState(
 data class PassageReaderUiState(
     val passage: ReadingPassage? = null,
     val paragraphs: List<List<TextToken>> = emptyList(),
+    val passageRecordings: List<Recording> = emptyList(),
     val lookup: LookupUiState = LookupUiState()
 )
 
 class PassageReaderViewModel(
     private val readingRepository: ReadingRepository,
+    private val recordingRepository: RecordingRepository,
     private val dictionaryRepository: DictionaryRepository,
     private val vocabularyRepository: VocabularyRepository,
     private val settingsRepository: SettingsRepository,
@@ -57,6 +61,11 @@ class PassageReaderViewModel(
     fun loadPassage(passageId: Long) {
         if (loadedPassageId == passageId && _uiState.value.passage != null) return
         loadedPassageId = passageId
+        viewModelScope.launch {
+            recordingRepository.observeRecordingsForPassage(passageId).collect { recs ->
+                _uiState.update { it.copy(passageRecordings = recs) }
+            }
+        }
         viewModelScope.launch {
             readingRepository.markOpened(passageId)
             readingRepository.observePassage(passageId).collect { passage ->

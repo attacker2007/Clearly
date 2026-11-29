@@ -10,7 +10,8 @@ import androidx.room.PrimaryKey
     tableName = "recordings",
     indices = [
         Index(value = ["created_at_ms"]),
-        Index(value = ["type"])
+        Index(value = ["type"]),
+        Index(value = ["passage_id"])
     ]
 )
 data class RecordingEntity(
@@ -32,6 +33,10 @@ data class RecordingEntity(
     val updatedAtMs: Long,
     @ColumnInfo(name = "mime_type")
     val mimeType: String,
+    @ColumnInfo(name = "passage_id")
+    val passageId: Long? = null,
+    @ColumnInfo(name = "passage_title")
+    val passageTitle: String? = null,
     @ColumnInfo(name = "sync_state")
     val syncState: String = "LOCAL_ONLY",
     @ColumnInfo(name = "remote_id")

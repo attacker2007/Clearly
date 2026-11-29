@@ -52,6 +52,9 @@ class RecordingRepositoryImpl(
         }
     }
 
+    override fun observeRecordingsForPassage(passageId: Long): Flow<List<Recording>> =
+        dao.observeByPassageId(passageId).map { list -> list.map { it.toDomain() } }
+
     override suspend fun getRecording(id: Long): Recording? = dao.getById(id)?.toDomain()
 
     override suspend fun insertRecording(recording: Recording): Long =
@@ -209,6 +212,8 @@ private fun RecordingEntity.toDomain() = Recording(
     createdAtMs = createdAtMs,
     updatedAtMs = updatedAtMs,
     mimeType = mimeType,
+    passageId = passageId,
+    passageTitle = passageTitle,
     syncState = runCatching { SyncState.valueOf(syncState) }.getOrDefault(SyncState.LOCAL_ONLY),
     remoteId = remoteId
 )
@@ -224,6 +229,8 @@ private fun Recording.toEntity() = RecordingEntity(
     createdAtMs = createdAtMs,
     updatedAtMs = updatedAtMs,
     mimeType = mimeType,
+    passageId = passageId,
+    passageTitle = passageTitle,
     syncState = syncState.name,
     remoteId = remoteId
 )

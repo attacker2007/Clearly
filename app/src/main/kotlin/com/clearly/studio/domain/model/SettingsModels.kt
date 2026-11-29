@@ -12,16 +12,32 @@ enum class SyncState {
     SYNCED
 }
 
+enum class AiProviderType {
+    GEMINI,
+    OPENAI_COMPATIBLE
+}
+
 data class AiProviderConfig(
+    val providerType: AiProviderType = AiProviderType.GEMINI,
     val apiKey: String = "",
     val modelName: String = DEFAULT_GEMINI_MODEL,
-    val customProxyUrl: String = ""
+    val customProxyUrl: String = "",
+    val openAiBaseUrl: String = DEFAULT_OPENAI_BASE_URL,
+    val openAiApiKey: String = "",
+    val openAiModelName: String = DEFAULT_OPENAI_MODEL
 ) {
     val isConfigured: Boolean
-        get() = apiKey.isNotBlank() || customProxyUrl.isNotBlank()
+        get() = when (providerType) {
+            AiProviderType.GEMINI -> apiKey.isNotBlank() || customProxyUrl.isNotBlank()
+            AiProviderType.OPENAI_COMPATIBLE ->
+                openAiBaseUrl.isNotBlank() && openAiApiKey.isNotBlank() && openAiModelName.isNotBlank()
+        }
 
     companion object {
         const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_OPENAI_BASE_URL = "https://openrouter.ai/api/v1"
+        const val OPENAI_OFFICIAL_BASE_URL = "https://api.openai.com/v1"
+        const val DEFAULT_OPENAI_MODEL = "openai/gpt-4o-mini"
     }
 }
 

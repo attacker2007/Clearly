@@ -130,12 +130,42 @@
     <string name="topic_semiconductor">Semiconductor technology</string>
     <string name="topic_quantum">Quantum computing</string>
     <string name="topic_architecture">Computer architecture</string>
+    <string name="topic_ai">Artificial intelligence</string>
+    <string name="topic_cybersecurity">Cybersecurity</string>
     <string name="topic_science">Science &amp; engineering</string>
     <string name="topic_tech_society">Technology &amp; society</string>
+    <string name="topic_economics">Economics &amp; finance</string>
+    <string name="topic_medicine">Medicine &amp; neuroscience</string>
+    <string name="topic_climate">Climate &amp; energy</string>
+    <string name="topic_space">Space &amp; astronomy</string>
     <string name="topic_current_affairs">Current affairs</string>
+    <string name="topic_history">History</string>
+    <string name="topic_philosophy">Philosophy &amp; ethics</string>
+    <string name="topic_literature">Literature &amp; linguistics</string>
+    <string name="topic_japanese_culture">Japanese culture &amp; society</string>
     <string name="topic_general">General knowledge</string>
     <string name="topic_personal_dev">Personal development</string>
-    <string name="topic_history">History</string>
+    <string name="generate_custom_subject_label">Custom subject</string>
+
+    <!-- Passage Reader Read-Aloud & Review -->
+    <string name="reader_record_audio">Record audio while reading</string>
+    <string name="reader_record_video">Record video while reading</string>
+    <string name="reader_recordings_title">Reading Recordings</string>
+    <string name="reader_recordings_count">%1$d recordings</string>
+    <string name="reader_recordings_empty">No recordings for this passage yet. Record audio or video while reading to review later.</string>
+    <string name="reader_recording_bar_title">Read-aloud studio</string>
+    <string name="player_view_passage">View text</string>
+    <string name="speaking_from_passage">Passage: %1$s</string>
+
+    <!-- OpenAI-Compatible Provider -->
+    <string name="settings_ai_provider">Provider</string>
+    <string name="settings_ai_provider_gemini">Gemini</string>
+    <string name="settings_ai_provider_openai">OpenAI-Compatible</string>
+    <string name="settings_ai_preset_openrouter">OpenRouter</string>
+    <string name="settings_ai_preset_openai">OpenAI</string>
+    <string name="settings_ai_openai_base_url">Base URL (e.g. https://openrouter.ai/api/v1)</string>
+    <string name="settings_ai_openai_api_key">API key</string>
+    <string name="settings_ai_openai_model">Model ID (e.g. openai/gpt-4o-mini)</string>
 
     <!-- Passage Reader & Dictionary -->
     <string name="reader_typography">Typography</string>

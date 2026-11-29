@@ -1,8 +1,20 @@
 package com.clearly.studio.ui.reading
 
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.IBinder
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,18 +28,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.GraphicEq
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -39,6 +62,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -47,17 +72,19 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -65,23 +92,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
+import com.clearly.studio.domain.model.AudioRecordingState
 import com.clearly.studio.domain.model.DictionaryEntry
 import com.clearly.studio.domain.model.DictionaryLookupResult
 import com.clearly.studio.domain.model.DictionarySource
+import com.clearly.studio.domain.model.RecorderStatus
+import com.clearly.studio.domain.model.Recording
+import com.clearly.studio.domain.model.RecordingType
 import com.clearly.studio.domain.model.TextToken
+import com.clearly.studio.service.AudioRecordingService
+import com.clearly.studio.ui.common.formatDateTime
+import com.clearly.studio.ui.common.formatDuration
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
 @Composable
 fun PassageReaderScreen(
     passageId: Long,
     viewModel: PassageReaderViewModel,
+    onRecordVideo: (Long) -> Unit,
+    onPlayRecording: (Long) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
     LaunchedEffect(passageId) {
         viewModel.loadPassage(passageId)
     }
@@ -92,11 +134,56 @@ fun PassageReaderScreen(
     var showChrome by remember { mutableStateOf(true) }
     var showTypographySheet by remember { mutableStateOf(false) }
     var showPhraseLookupDialog by remember { mutableStateOf(false) }
+    var showRecordingsSheet by remember { mutableStateOf(false) }
+    var showAudioRecorderBar by remember { mutableStateOf(false) }
     var restoredScroll by remember(passageId) { mutableStateOf(false) }
+
+    var hasAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        hasAudioPermission = results[Manifest.permission.RECORD_AUDIO] == true
+        if (hasAudioPermission) {
+            showAudioRecorderBar = true
+        }
+    }
+
+    var boundService by remember { mutableStateOf<AudioRecordingService?>(null) }
+
+    DisposableEffect(context) {
+        val intent = Intent(context, AudioRecordingService::class.java)
+        val connection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                boundService = (service as? AudioRecordingService.LocalBinder)?.getService()
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                boundService = null
+            }
+        }
+        context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        onDispose {
+            runCatching { context.unbindService(connection) }
+        }
+    }
+
+    val recorderState by (boundService?.state?.collectAsState()
+        ?: remember { mutableStateOf(AudioRecordingState()) })
+
+    LaunchedEffect(recorderState.status) {
+        if (recorderState.status != RecorderStatus.IDLE) {
+            showAudioRecorderBar = true
+        }
+    }
 
     val scrollState = rememberScrollState()
 
-    // Restore persisted scroll position once passage loads
     LaunchedEffect(state.passage?.id, state.paragraphs.size) {
         val passage = state.passage
         if (passage != null && !restoredScroll && state.paragraphs.isNotEmpty()) {
@@ -107,7 +194,6 @@ fun PassageReaderScreen(
         }
     }
 
-    // Periodically persist reading scroll position
     LaunchedEffect(scrollState, state.passage?.id) {
         snapshotFlow { scrollState.value }
             .distinctUntilChanged()
@@ -129,6 +215,7 @@ fun PassageReaderScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             AnimatedVisibility(
                 visible = showChrome,
@@ -153,10 +240,35 @@ fun PassageReaderScreen(
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showPhraseLookupDialog = true }) {
+                        IconButton(
+                            onClick = {
+                                if (hasAudioPermission) {
+                                    showAudioRecorderBar = !showAudioRecorderBar
+                                } else {
+                                    val perms = buildList {
+                                        add(Manifest.permission.RECORD_AUDIO)
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                            add(Manifest.permission.POST_NOTIFICATIONS)
+                                        }
+                                    }.toTypedArray()
+                                    audioPermissionLauncher.launch(perms)
+                                }
+                            }
+                        ) {
                             Icon(
-                                imageVector = Icons.Outlined.Search,
-                                contentDescription = stringResource(R.string.reader_phrase_lookup)
+                                imageVector = Icons.Outlined.Mic,
+                                contentDescription = stringResource(R.string.reader_record_audio),
+                                tint = if (recorderState.status == RecorderStatus.RECORDING) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                }
+                            )
+                        }
+                        IconButton(onClick = { onRecordVideo(passageId) }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Videocam,
+                                contentDescription = stringResource(R.string.reader_record_video)
                             )
                         }
                         IconButton(onClick = { showTypographySheet = true }) {
@@ -185,6 +297,39 @@ fun PassageReaderScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background
                     )
+                )
+            }
+        },
+        bottomBar = {
+            if (showAudioRecorderBar && state.passage != null) {
+                val passage = state.passage!!
+                DockedAudioReadAloudBar(
+                    recorderState = recorderState,
+                    onStart = {
+                        context.startService(Intent(context, AudioRecordingService::class.java))
+                        boundService?.startRecording()
+                    },
+                    onPause = { boundService?.pauseRecording() },
+                    onResume = { boundService?.resumeRecording() },
+                    onStopSave = {
+                        scope.launch {
+                            val saved = boundService?.stopAndSave(
+                                passageId = passage.id,
+                                passageTitle = passage.title
+                            )
+                            if (saved != null) {
+                                showAudioRecorderBar = false
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.speaking_saved_message, saved.name)
+                                )
+                            } else {
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.speaking_save_failed)
+                                )
+                            }
+                        }
+                    },
+                    onClose = { showAudioRecorderBar = false }
                 )
             }
         }
@@ -227,6 +372,48 @@ fun PassageReaderScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AssistChip(
+                            onClick = { showPhraseLookupDialog = true },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.reader_phrase_lookup),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        )
+                        AssistChip(
+                            onClick = { showRecordingsSheet = true },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.GraphicEq,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(
+                                        R.string.reader_recordings_count,
+                                        state.passageRecordings.size
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        )
+                    }
+
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
                         thickness = 0.5.dp
@@ -246,6 +433,17 @@ fun PassageReaderScreen(
                 }
             }
         }
+    }
+
+    if (showRecordingsSheet) {
+        PassageRecordingsBottomSheet(
+            recordings = state.passageRecordings,
+            onPlay = { rec ->
+                showRecordingsSheet = false
+                onPlayRecording(rec.id)
+            },
+            onDismiss = { showRecordingsSheet = false }
+        )
     }
 
     if (showTypographySheet) {
@@ -344,6 +542,173 @@ fun PassageReaderScreen(
             onLookupRelated = viewModel::lookupWordOrPhrase,
             onDismiss = viewModel::dismissLookup
         )
+    }
+}
+
+@Composable
+private fun DockedAudioReadAloudBar(
+    recorderState: AudioRecordingState,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStopSave: () -> Unit,
+    onClose: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.reader_recording_bar_title),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = formatDuration(recorderState.elapsedMs),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (recorderState.status == RecorderStatus.RECORDING) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                )
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                when (recorderState.status) {
+                    RecorderStatus.IDLE -> {
+                        Button(onClick = onStart, shape = CircleShape) {
+                            Icon(Icons.Outlined.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(stringResource(R.string.audio_action_start))
+                        }
+                        IconButton(onClick = onClose) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = stringResource(R.string.action_close)
+                            )
+                        }
+                    }
+
+                    RecorderStatus.RECORDING -> {
+                        FilledTonalButton(onClick = onPause) {
+                            Icon(Icons.Outlined.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Button(
+                            onClick = onStopSave,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Icon(Icons.Outlined.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.action_save))
+                        }
+                    }
+
+                    RecorderStatus.PAUSED -> {
+                        FilledTonalButton(onClick = onResume) {
+                            Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Button(
+                            onClick = onStopSave,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                        ) {
+                            Icon(Icons.Outlined.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.action_save))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PassageRecordingsBottomSheet(
+    recordings: List<Recording>,
+    onPlay: (Recording) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.reader_recordings_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (recordings.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.reader_recordings_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            } else {
+                recordings.forEach { rec ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPlay(rec) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (rec.type == RecordingType.AUDIO) {
+                                Icons.Outlined.Mic
+                            } else {
+                                Icons.Outlined.Videocam
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = rec.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${formatDuration(rec.durationMs)} · ${formatDateTime(rec.createdAtMs)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Outlined.PlayArrow,
+                            contentDescription = stringResource(R.string.player_play),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
     }
 }
 

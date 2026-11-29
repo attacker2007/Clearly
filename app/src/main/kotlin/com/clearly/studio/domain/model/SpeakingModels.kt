@@ -27,6 +27,8 @@ data class Recording(
     val createdAtMs: Long,
     val updatedAtMs: Long = createdAtMs,
     val mimeType: String,
+    val passageId: Long? = null,
+    val passageTitle: String? = null,
     val syncState: SyncState = SyncState.LOCAL_ONLY,
     val remoteId: String? = null
 )

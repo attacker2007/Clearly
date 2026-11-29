@@ -86,10 +86,19 @@ enum class ReadingTopicPreset(val englishPromptLabel: String) {
     SEMICONDUCTOR_TECHNOLOGY("Semiconductor technology"),
     QUANTUM_COMPUTING("Quantum computing"),
     COMPUTER_ARCHITECTURE("Computer architecture"),
+    ARTIFICIAL_INTELLIGENCE("Artificial intelligence"),
+    CYBERSECURITY("Cybersecurity and cryptography"),
     SCIENCE_AND_ENGINEERING("Science and engineering"),
     TECHNOLOGY_AND_SOCIETY("Technology and society"),
+    ECONOMICS_AND_FINANCE("Economics and finance"),
+    MEDICINE_AND_NEUROSCIENCE("Medicine and neuroscience"),
+    CLIMATE_AND_ENERGY("Climate and energy systems"),
+    SPACE_AND_ASTRONOMY("Space exploration and astronomy"),
     CURRENT_AFFAIRS("Current affairs"),
+    HISTORY("History"),
+    PHILOSOPHY_AND_ETHICS("Philosophy and ethics"),
+    LITERATURE_AND_LINGUISTICS("Literature and linguistics"),
+    JAPANESE_CULTURE_AND_SOCIETY("Japanese culture and society"),
     GENERAL_KNOWLEDGE("General knowledge"),
-    PERSONAL_DEVELOPMENT("Personal development"),
-    HISTORY("History")
+    PERSONAL_DEVELOPMENT("Personal development")
 }

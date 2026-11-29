@@ -213,6 +213,7 @@ fun GeneratePassageScreen(
             OutlinedTextField(
                 value = state.topic,
                 onValueChange = viewModel::setTopic,
+                label = { Text(stringResource(R.string.generate_custom_subject_label)) },
                 placeholder = { Text(stringResource(R.string.generate_custom_topic_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -279,10 +280,19 @@ private fun topicLabel(preset: ReadingTopicPreset): String = when (preset) {
     ReadingTopicPreset.SEMICONDUCTOR_TECHNOLOGY -> stringResource(R.string.topic_semiconductor)
     ReadingTopicPreset.QUANTUM_COMPUTING -> stringResource(R.string.topic_quantum)
     ReadingTopicPreset.COMPUTER_ARCHITECTURE -> stringResource(R.string.topic_architecture)
+    ReadingTopicPreset.ARTIFICIAL_INTELLIGENCE -> stringResource(R.string.topic_ai)
+    ReadingTopicPreset.CYBERSECURITY -> stringResource(R.string.topic_cybersecurity)
     ReadingTopicPreset.SCIENCE_AND_ENGINEERING -> stringResource(R.string.topic_science)
     ReadingTopicPreset.TECHNOLOGY_AND_SOCIETY -> stringResource(R.string.topic_tech_society)
+    ReadingTopicPreset.ECONOMICS_AND_FINANCE -> stringResource(R.string.topic_economics)
+    ReadingTopicPreset.MEDICINE_AND_NEUROSCIENCE -> stringResource(R.string.topic_medicine)
+    ReadingTopicPreset.CLIMATE_AND_ENERGY -> stringResource(R.string.topic_climate)
+    ReadingTopicPreset.SPACE_AND_ASTRONOMY -> stringResource(R.string.topic_space)
     ReadingTopicPreset.CURRENT_AFFAIRS -> stringResource(R.string.topic_current_affairs)
+    ReadingTopicPreset.HISTORY -> stringResource(R.string.topic_history)
+    ReadingTopicPreset.PHILOSOPHY_AND_ETHICS -> stringResource(R.string.topic_philosophy)
+    ReadingTopicPreset.LITERATURE_AND_LINGUISTICS -> stringResource(R.string.topic_literature)
+    ReadingTopicPreset.JAPANESE_CULTURE_AND_SOCIETY -> stringResource(R.string.topic_japanese_culture)
     ReadingTopicPreset.GENERAL_KNOWLEDGE -> stringResource(R.string.topic_general)
     ReadingTopicPreset.PERSONAL_DEVELOPMENT -> stringResource(R.string.topic_personal_dev)
-    ReadingTopicPreset.HISTORY -> stringResource(R.string.topic_history)
 }

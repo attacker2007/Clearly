@@ -195,7 +195,11 @@ class AudioRecordingService : Service() {
         }
     }
 
-    suspend fun stopAndSave(customName: String? = null): Recording? {
+    suspend fun stopAndSave(
+        customName: String? = null,
+        passageId: Long? = null,
+        passageTitle: String? = null
+    ): Recording? {
         val currentStatus = _state.value.status
         if (currentStatus == RecorderStatus.IDLE) return null
 
@@ -243,7 +247,8 @@ class AudioRecordingService : Service() {
         }
 
         val defaultName = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date())
-        val finalName = customName?.trim()?.takeIf { it.isNotEmpty() } ?: "Audio · $defaultName"
+        val finalName = customName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: if (!passageTitle.isNullOrBlank()) "Read · $passageTitle" else "Audio · $defaultName"
         val now = System.currentTimeMillis()
         val recording = Recording(
             name = finalName,
@@ -254,7 +259,9 @@ class AudioRecordingService : Service() {
             sizeBytes = check.sizeBytes,
             createdAtMs = now,
             updatedAtMs = now,
-            mimeType = output.mimeType
+            mimeType = output.mimeType,
+            passageId = passageId,
+            passageTitle = passageTitle
         )
         val id = app.container.recordingRepository.insertRecording(recording)
         return recording.copy(id = id)

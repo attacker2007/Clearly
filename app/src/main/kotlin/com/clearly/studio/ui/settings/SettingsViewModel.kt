@@ -62,15 +62,9 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setOnlineDictionaryFallback(enabled) }
     }
 
-    fun saveAiConfig(apiKey: String, modelName: String, proxyUrl: String) {
+    fun saveAiConfig(config: AiProviderConfig) {
         viewModelScope.launch {
-            settingsRepository.updateAiConfig(
-                AiProviderConfig(
-                    apiKey = apiKey,
-                    modelName = modelName,
-                    customProxyUrl = proxyUrl
-                )
-            )
+            settingsRepository.updateAiConfig(config)
         }
     }
 

@@ -34,8 +34,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Cameraswitch
@@ -47,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,10 +76,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.clearly.studio.R
+import com.clearly.studio.domain.model.ReadingPassage
 import com.clearly.studio.domain.model.RecorderStatus
 import com.clearly.studio.domain.model.VideoQualityPreset
 import com.clearly.studio.ui.common.formatDuration
@@ -91,6 +96,7 @@ import java.util.Locale
 fun VideoRecorderScreen(
     speakingViewModel: SpeakingViewModel,
     initialQuality: VideoQualityPreset,
+    passage: ReadingPassage? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -240,43 +246,74 @@ fun VideoRecorderScreen(
                 }
             }
         } else {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                AndroidView(
-                    factory = { previewView },
-                    modifier = Modifier.fillMaxSize()
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(if (passage != null) 0.45f else 1f)
+                ) {
+                    AndroidView(
+                        factory = { previewView },
+                        modifier = Modifier.fillMaxSize()
+                    )
 
-                if (recorderStatus != RecorderStatus.IDLE) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                    if (recorderStatus != RecorderStatus.IDLE) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 12.dp)
+                        ) {
+                            Text(
+                                text = formatDuration(durationMs),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (recorderStatus == RecorderStatus.RECORDING) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+
+                if (passage != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    Column(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 16.dp)
+                            .fillMaxWidth()
+                            .weight(0.55f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = formatDuration(durationMs),
+                            text = passage.title,
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (recorderStatus == RecorderStatus.RECORDING) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        Text(
+                            text = passage.content,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 17.sp,
+                                lineHeight = 27.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
 
                 Row(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                        .padding(vertical = 20.dp, horizontal = 24.dp),
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                        .padding(vertical = 16.dp, horizontal = 24.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -294,9 +331,13 @@ fun VideoRecorderScreen(
                                     }
                                     val capture = videoCapture ?: return@Button
                                     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                                    val displayTitle = "Video · ${
-                                        SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date())
-                                    }"
+                                    val displayTitle = if (passage != null) {
+                                        "Read · ${passage.title}"
+                                    } else {
+                                        "Video · ${
+                                            SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date())
+                                        }"
+                                    }
                                     var fallbackFilePath: String? = null
 
                                     val pending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -354,7 +395,9 @@ fun VideoRecorderScreen(
                                                                     name = displayTitle,
                                                                     contentUri = outputUri,
                                                                     filePath = fallbackFilePath,
-                                                                    durationMs = recordedDuration
+                                                                    durationMs = recordedDuration,
+                                                                    passageId = passage?.id,
+                                                                    passageTitle = passage?.title
                                                                 )
                                                                 if (saved != null) {
                                                                     snackbarHostState.showSnackbar(
@@ -391,7 +434,7 @@ fun VideoRecorderScreen(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.error
                                 ),
-                                modifier = Modifier.size(68.dp)
+                                modifier = Modifier.size(64.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.FiberManualRecord,

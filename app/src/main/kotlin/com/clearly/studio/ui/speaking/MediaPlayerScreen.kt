@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -68,6 +69,7 @@ import kotlinx.coroutines.delay
 fun MediaPlayerScreen(
     recordingId: Long,
     viewModel: SpeakingViewModel,
+    onOpenPassage: (Long) -> Unit = {},
     onBack: () -> Unit
 ) {
     LaunchedEffect(recordingId) {
@@ -93,6 +95,13 @@ fun MediaPlayerScreen(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back)
                         )
+                    }
+                },
+                actions = {
+                    recording?.passageId?.let { linkedPassageId ->
+                        TextButton(onClick = { onOpenPassage(linkedPassageId) }) {
+                            Text(stringResource(R.string.player_view_passage))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

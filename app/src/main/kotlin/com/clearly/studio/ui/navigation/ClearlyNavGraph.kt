@@ -11,13 +11,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -29,6 +32,7 @@ import androidx.navigation.navArgument
 import com.clearly.studio.R
 import com.clearly.studio.di.AppContainer
 import com.clearly.studio.domain.model.AppSettings
+import com.clearly.studio.domain.model.ReadingPassage
 import com.clearly.studio.ui.reading.AddCustomPassageScreen
 import com.clearly.studio.ui.reading.GeneratePassageScreen
 import com.clearly.studio.ui.reading.GeneratePassageViewModel
@@ -51,12 +55,15 @@ object Routes {
     const val READING = "reading"
     const val SETTINGS = "settings"
     const val AUDIO_RECORDER = "speaking/audio"
-    const val VIDEO_RECORDER = "speaking/video"
+    const val VIDEO_RECORDER = "speaking/video?passageId={passageId}"
     const val MEDIA_PLAYER = "speaking/player/{recordingId}"
     const val GENERATE_PASSAGE = "reading/generate"
     const val ADD_CUSTOM_PASSAGE = "reading/custom"
     const val VOCABULARY = "reading/vocabulary"
     const val PASSAGE_READER = "reading/passage/{passageId}"
+
+    fun videoRecorder(passageId: Long? = null) =
+        if (passageId != null) "speaking/video?passageId=$passageId" else "speaking/video?passageId=-1"
 
     fun mediaPlayer(recordingId: Long) = "speaking/player/$recordingId"
     fun passageReader(passageId: Long) = "reading/passage/$passageId"
@@ -127,7 +134,7 @@ fun ClearlyNavGraph(
                 SpeakingScreen(
                     viewModel = vm,
                     onOpenAudioRecorder = { navController.navigate(Routes.AUDIO_RECORDER) },
-                    onOpenVideoRecorder = { navController.navigate(Routes.VIDEO_RECORDER) },
+                    onOpenVideoRecorder = { navController.navigate(Routes.videoRecorder()) },
                     onOpenPlayer = { id -> navController.navigate(Routes.mediaPlayer(id)) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) }
                 )
@@ -137,7 +144,24 @@ fun ClearlyNavGraph(
                 AudioRecorderScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.VIDEO_RECORDER) {
+            composable(
+                route = Routes.VIDEO_RECORDER,
+                arguments = listOf(
+                    navArgument("passageId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    }
+                )
+            ) { entry ->
+                val passageId = entry.arguments?.getLong("passageId") ?: -1L
+                var linkedPassage by remember(passageId) { mutableStateOf<ReadingPassage?>(null) }
+                LaunchedEffect(passageId) {
+                    linkedPassage = if (passageId > 0L) {
+                        container.readingRepository.getPassage(passageId)
+                    } else {
+                        null
+                    }
+                }
                 val vm: SpeakingViewModel = viewModel(
                     factory = simpleFactory {
                         SpeakingViewModel(container.recordingRepository, container.mediaStorageManager)
@@ -146,6 +170,7 @@ fun ClearlyNavGraph(
                 VideoRecorderScreen(
                     speakingViewModel = vm,
                     initialQuality = settings.videoQuality,
+                    passage = linkedPassage,
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -163,6 +188,7 @@ fun ClearlyNavGraph(
                 MediaPlayerScreen(
                     recordingId = recordingId,
                     viewModel = vm,
+                    onOpenPassage = { pId -> navController.navigate(Routes.passageReader(pId)) },
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -244,6 +270,7 @@ fun ClearlyNavGraph(
                     factory = simpleFactory {
                         PassageReaderViewModel(
                             readingRepository = container.readingRepository,
+                            recordingRepository = container.recordingRepository,
                             dictionaryRepository = container.dictionaryRepository,
                             vocabularyRepository = container.vocabularyRepository,
                             settingsRepository = container.settingsRepository,
@@ -254,6 +281,8 @@ fun ClearlyNavGraph(
                 PassageReaderScreen(
                     passageId = passageId,
                     viewModel = vm,
+                    onRecordVideo = { pId -> navController.navigate(Routes.videoRecorder(pId)) },
+                    onPlayRecording = { rId -> navController.navigate(Routes.mediaPlayer(rId)) },
                     onBack = { navController.popBackStack() }
                 )
             }

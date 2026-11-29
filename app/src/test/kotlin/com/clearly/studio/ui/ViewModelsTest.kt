@@ -63,9 +63,18 @@ class ViewModelsTest {
         val storage = FakeMediaStorageManager(exists = true, sizeBytes = 4096L)
         val vm = SpeakingViewModel(repo, storage)
 
-        val saved = vm.saveVideoRecording("Practice 1", "content://video/1", null, 5000L)
+        val saved = vm.saveVideoRecording(
+            name = "Read · Practice 1",
+            contentUri = "content://video/1",
+            filePath = null,
+            durationMs = 5000L,
+            passageId = 42L,
+            passageTitle = "Practice 1"
+        )
         assertNotNull(saved)
         assertEquals(4096L, saved!!.sizeBytes)
+        assertEquals(42L, saved.passageId)
+        assertEquals("Practice 1", saved.passageTitle)
 
         // When underlying file is missing or 0 bytes, never mark saved
         val badStorage = FakeMediaStorageManager(exists = false, sizeBytes = 0L)
@@ -130,6 +139,8 @@ class ViewModelsTest {
     private class FakeRecordingRepository : RecordingRepository {
         private val list = MutableStateFlow<List<Recording>>(emptyList())
         override fun observeRecordings(query: String, sortOrder: RecordingSortOrder): Flow<List<Recording>> = list
+        override fun observeRecordingsForPassage(passageId: Long): Flow<List<Recording>> =
+            list.map { items -> items.filter { it.passageId == passageId } }
         override suspend fun getRecording(id: Long): Recording? = list.value.firstOrNull { it.id == id }
         override suspend fun insertRecording(recording: Recording): Long {
             val id = (list.value.size + 1).toLong()

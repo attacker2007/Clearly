@@ -130,12 +130,42 @@
     <string name="topic_semiconductor">半導体技術</string>
     <string name="topic_quantum">量子コンピューティング</string>
     <string name="topic_architecture">コンピュータアーキテクチャ</string>
+    <string name="topic_ai">人工知能</string>
+    <string name="topic_cybersecurity">サイバーセキュリティ</string>
     <string name="topic_science">科学・工学</string>
     <string name="topic_tech_society">技術と社会</string>
+    <string name="topic_economics">経済・金融</string>
+    <string name="topic_medicine">医学・神経科学</string>
+    <string name="topic_climate">気候・エネルギー</string>
+    <string name="topic_space">宇宙・天文学</string>
     <string name="topic_current_affairs">時事問題</string>
+    <string name="topic_history">歴史</string>
+    <string name="topic_philosophy">哲学・倫理</string>
+    <string name="topic_literature">文学・言語学</string>
+    <string name="topic_japanese_culture">日本文化・社会</string>
     <string name="topic_general">一般教養</string>
     <string name="topic_personal_dev">自己成長</string>
-    <string name="topic_history">歴史</string>
+    <string name="generate_custom_subject_label">カスタムテーマ</string>
+
+    <!-- Passage Reader Read-Aloud & Review -->
+    <string name="reader_record_audio">読み上げを音声録音</string>
+    <string name="reader_record_video">読み上げを動画録画</string>
+    <string name="reader_recordings_title">この文章の録音・録画</string>
+    <string name="reader_recordings_count">%1$d 件の録音</string>
+    <string name="reader_recordings_empty">この文章の録音はまだありません。読みながら音声や動画を記録して振り返れます。</string>
+    <string name="reader_recording_bar_title">音読スタジオ</string>
+    <string name="player_view_passage">文章を見る</string>
+    <string name="speaking_from_passage">文章: %1$s</string>
+
+    <!-- OpenAI-Compatible Provider -->
+    <string name="settings_ai_provider">プロバイダー</string>
+    <string name="settings_ai_provider_gemini">Gemini</string>
+    <string name="settings_ai_provider_openai">OpenAI互換</string>
+    <string name="settings_ai_preset_openrouter">OpenRouter</string>
+    <string name="settings_ai_preset_openai">OpenAI</string>
+    <string name="settings_ai_openai_base_url">ベースURL (例: https://openrouter.ai/api/v1)</string>
+    <string name="settings_ai_openai_api_key">APIキー</string>
+    <string name="settings_ai_openai_model">モデルID (例: openai/gpt-4o-mini)</string>
 
     <!-- Passage Reader & Dictionary -->
     <string name="reader_typography">表示設定</string>

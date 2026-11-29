@@ -33,9 +33,13 @@ class SettingsDataStore(context: Context) {
         val READER_FONT_SIZE = floatPreferencesKey("reader_font_size")
         val READER_LINE_HEIGHT = floatPreferencesKey("reader_line_height")
         val ONLINE_DICTIONARY = booleanPreferencesKey("online_dictionary_fallback")
+        val AI_PROVIDER_TYPE = stringPreferencesKey("ai_provider_type")
         val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val AI_MODEL_NAME = stringPreferencesKey("ai_model_name")
         val AI_PROXY_URL = stringPreferencesKey("ai_proxy_url")
+        val OPENAI_BASE_URL = stringPreferencesKey("openai_base_url")
+        val OPENAI_API_KEY = stringPreferencesKey("openai_api_key")
+        val OPENAI_MODEL_NAME = stringPreferencesKey("openai_model_name")
     }
 
     val settingsFlow: Flow<AppSettings> = dataStore.data.map { prefs ->
@@ -61,10 +65,18 @@ class SettingsDataStore(context: Context) {
             readerLineHeightMultiplier = (prefs[Keys.READER_LINE_HEIGHT] ?: 1.6f).coerceIn(1.25f, 2.2f),
             enableOnlineDictionaryFallback = prefs[Keys.ONLINE_DICTIONARY] ?: true,
             aiConfig = AiProviderConfig(
+                providerType = prefs[Keys.AI_PROVIDER_TYPE]
+                    ?.let { runCatching { com.clearly.studio.domain.model.AiProviderType.valueOf(it) }.getOrNull() }
+                    ?: com.clearly.studio.domain.model.AiProviderType.GEMINI,
                 apiKey = prefs[Keys.AI_API_KEY] ?: "",
                 modelName = prefs[Keys.AI_MODEL_NAME]?.takeIf { it.isNotBlank() }
                     ?: AiProviderConfig.DEFAULT_GEMINI_MODEL,
-                customProxyUrl = prefs[Keys.AI_PROXY_URL] ?: ""
+                customProxyUrl = prefs[Keys.AI_PROXY_URL] ?: "",
+                openAiBaseUrl = prefs[Keys.OPENAI_BASE_URL]?.takeIf { it.isNotBlank() }
+                    ?: AiProviderConfig.DEFAULT_OPENAI_BASE_URL,
+                openAiApiKey = prefs[Keys.OPENAI_API_KEY] ?: "",
+                openAiModelName = prefs[Keys.OPENAI_MODEL_NAME]?.takeIf { it.isNotBlank() }
+                    ?: AiProviderConfig.DEFAULT_OPENAI_MODEL
             )
         )
     }
@@ -104,9 +116,13 @@ class SettingsDataStore(context: Context) {
 
     suspend fun updateAiConfig(config: AiProviderConfig) {
         dataStore.edit {
+            it[Keys.AI_PROVIDER_TYPE] = config.providerType.name
             it[Keys.AI_API_KEY] = config.apiKey.trim()
             it[Keys.AI_MODEL_NAME] = config.modelName.trim().ifBlank { AiProviderConfig.DEFAULT_GEMINI_MODEL }
             it[Keys.AI_PROXY_URL] = config.customProxyUrl.trim()
+            it[Keys.OPENAI_BASE_URL] = config.openAiBaseUrl.trim().ifBlank { AiProviderConfig.DEFAULT_OPENAI_BASE_URL }
+            it[Keys.OPENAI_API_KEY] = config.openAiApiKey.trim()
+            it[Keys.OPENAI_MODEL_NAME] = config.openAiModelName.trim().ifBlank { AiProviderConfig.DEFAULT_OPENAI_MODEL }
         }
     }
 }

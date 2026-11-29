@@ -338,6 +338,15 @@ private fun RecordingRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            recording.passageTitle?.takeIf { it.isNotBlank() }?.let { linkedTitle ->
+                Text(
+                    text = stringResource(R.string.speaking_from_passage, linkedTitle),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (isMissing) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(

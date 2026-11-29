@@ -17,6 +17,9 @@ interface RecordingDao {
     @Query("SELECT * FROM recordings ORDER BY name COLLATE NOCASE ASC")
     fun observeAllByNameAsc(): Flow<List<RecordingEntity>>
 
+    @Query("SELECT * FROM recordings WHERE passage_id = :passageId ORDER BY created_at_ms DESC")
+    fun observeByPassageId(passageId: Long): Flow<List<RecordingEntity>>
+
     @Query("SELECT * FROM recordings WHERE id = :id")
     suspend fun getById(id: Long): RecordingEntity?
 

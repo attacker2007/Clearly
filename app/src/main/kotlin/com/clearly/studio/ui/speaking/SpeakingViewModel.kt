@@ -84,7 +84,9 @@ class SpeakingViewModel(
         name: String,
         contentUri: String,
         filePath: String?,
-        durationMs: Long
+        durationMs: Long,
+        passageId: Long? = null,
+        passageTitle: String? = null
     ): Recording? {
         val check = mediaStorageManager.checkMedia(contentUri, filePath)
         if (!check.exists || check.sizeBytes <= 0L) return null
@@ -98,7 +100,9 @@ class SpeakingViewModel(
             sizeBytes = check.sizeBytes,
             createdAtMs = now,
             updatedAtMs = now,
-            mimeType = "video/mp4"
+            mimeType = "video/mp4",
+            passageId = passageId,
+            passageTitle = passageTitle
         )
         val id = recordingRepository.insertRecording(recording)
         return recording.copy(id = id)

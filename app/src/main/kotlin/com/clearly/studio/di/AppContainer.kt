@@ -1,7 +1,9 @@
 package com.clearly.studio.di
 
 import android.content.Context
+import com.clearly.studio.data.ai.CompositeContentGenerationProvider
 import com.clearly.studio.data.ai.GeminiContentGenerationProvider
+import com.clearly.studio.data.ai.OpenAiCompatibleGenerationProvider
 import com.clearly.studio.data.dictionary.CompositeDictionaryRepository
 import com.clearly.studio.data.dictionary.FreeDictionaryApiProvider
 import com.clearly.studio.data.dictionary.JishoDictionaryApiProvider
@@ -77,7 +79,10 @@ class AppContainer(context: Context) {
     )
 
     val contentGenerationProvider: ContentGenerationProvider =
-        GeminiContentGenerationProvider(httpClient, json)
+        CompositeContentGenerationProvider(
+            geminiProvider = GeminiContentGenerationProvider(httpClient, json),
+            openAiProvider = OpenAiCompatibleGenerationProvider(httpClient, json)
+        )
 
     val textTokenizer: PassageTextTokenizer =
         PassageTextTokenizer(RuleBasedJapaneseTokenizer())

@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.BuildConfig
 import com.clearly.studio.R
+import com.clearly.studio.domain.model.AiProviderConfig
+import com.clearly.studio.domain.model.AiProviderType
 import com.clearly.studio.domain.model.ProficiencyLevel
 import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.ThemeMode
@@ -69,9 +71,13 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val storage by viewModel.storageSummary.collectAsStateWithLifecycle()
 
+    var providerType by remember(settings.aiConfig.providerType) { mutableStateOf(settings.aiConfig.providerType) }
     var apiKeyInput by remember(settings.aiConfig.apiKey) { mutableStateOf(settings.aiConfig.apiKey) }
     var modelInput by remember(settings.aiConfig.modelName) { mutableStateOf(settings.aiConfig.modelName) }
     var proxyInput by remember(settings.aiConfig.customProxyUrl) { mutableStateOf(settings.aiConfig.customProxyUrl) }
+    var openAiBaseUrlInput by remember(settings.aiConfig.openAiBaseUrl) { mutableStateOf(settings.aiConfig.openAiBaseUrl) }
+    var openAiApiKeyInput by remember(settings.aiConfig.openAiApiKey) { mutableStateOf(settings.aiConfig.openAiApiKey) }
+    var openAiModelInput by remember(settings.aiConfig.openAiModelName) { mutableStateOf(settings.aiConfig.openAiModelName) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshStorageSummary()
@@ -212,31 +218,104 @@ fun SettingsScreen(
                         modifier = Modifier.padding(12.dp)
                     )
                 }
-                OutlinedTextField(
-                    value = apiKeyInput,
-                    onValueChange = { apiKeyInput = it },
-                    label = { Text(stringResource(R.string.settings_ai_api_key)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = modelInput,
-                    onValueChange = { modelInput = it },
-                    label = { Text(stringResource(R.string.settings_ai_model)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = proxyInput,
-                    onValueChange = { proxyInput = it },
-                    label = { Text(stringResource(R.string.settings_ai_proxy_url)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+
+                Text(stringResource(R.string.settings_ai_provider), style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = providerType == AiProviderType.GEMINI,
+                        onClick = { providerType = AiProviderType.GEMINI },
+                        label = { Text(stringResource(R.string.settings_ai_provider_gemini)) }
+                    )
+                    FilterChip(
+                        selected = providerType == AiProviderType.OPENAI_COMPATIBLE,
+                        onClick = { providerType = AiProviderType.OPENAI_COMPATIBLE },
+                        label = { Text(stringResource(R.string.settings_ai_provider_openai)) }
+                    )
+                }
+
+                if (providerType == AiProviderType.GEMINI) {
+                    OutlinedTextField(
+                        value = apiKeyInput,
+                        onValueChange = { apiKeyInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_api_key)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = modelInput,
+                        onValueChange = { modelInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_model)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = proxyInput,
+                        onValueChange = { proxyInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_proxy_url)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                openAiBaseUrlInput = AiProviderConfig.DEFAULT_OPENAI_BASE_URL
+                                if (openAiModelInput.isBlank() || openAiModelInput == "gpt-4o-mini") {
+                                    openAiModelInput = AiProviderConfig.DEFAULT_OPENAI_MODEL
+                                }
+                            }
+                        ) {
+                            Text(stringResource(R.string.settings_ai_preset_openrouter))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                openAiBaseUrlInput = AiProviderConfig.OPENAI_OFFICIAL_BASE_URL
+                                if (openAiModelInput.isBlank() || openAiModelInput == AiProviderConfig.DEFAULT_OPENAI_MODEL) {
+                                    openAiModelInput = "gpt-4o-mini"
+                                }
+                            }
+                        ) {
+                            Text(stringResource(R.string.settings_ai_preset_openai))
+                        }
+                    }
+                    OutlinedTextField(
+                        value = openAiBaseUrlInput,
+                        onValueChange = { openAiBaseUrlInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_openai_base_url)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = openAiApiKeyInput,
+                        onValueChange = { openAiApiKeyInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_openai_api_key)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = openAiModelInput,
+                        onValueChange = { openAiModelInput = it },
+                        label = { Text(stringResource(R.string.settings_ai_openai_model)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Button(
                     onClick = {
-                        viewModel.saveAiConfig(apiKeyInput, modelInput, proxyInput)
+                        viewModel.saveAiConfig(
+                            AiProviderConfig(
+                                providerType = providerType,
+                                apiKey = apiKeyInput,
+                                modelName = modelInput,
+                                customProxyUrl = proxyInput,
+                                openAiBaseUrl = openAiBaseUrlInput,
+                                openAiApiKey = openAiApiKeyInput,
+                                openAiModelName = openAiModelInput
+                            )
+                        )
                         scope.launch {
                             snackbarHostState.showSnackbar(
                                 context.getString(R.string.settings_ai_saved)

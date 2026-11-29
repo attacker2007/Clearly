@@ -21,6 +21,7 @@ interface RecordingRepository {
         sortOrder: RecordingSortOrder = RecordingSortOrder.DATE_DESC
     ): Flow<List<Recording>>
 
+    fun observeRecordingsForPassage(passageId: Long): Flow<List<Recording>>
     suspend fun getRecording(id: Long): Recording?
     suspend fun insertRecording(recording: Recording): Long
     suspend fun renameRecording(id: Long, newName: String)
