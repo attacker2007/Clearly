@@ -45,10 +45,15 @@ jobs:
         run: chmod +x gradlew && ./gradlew testDebugUnitTest --stacktrace
 
       - name: Decode signing keystore
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
         shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${RUNNER_TEMP}/clearly-release.jks"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Error: KEYSTORE_BASE64 secret is not configured."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/clearly-release.jks"
           echo "KEYSTORE_FILE=${RUNNER_TEMP}/clearly-release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
