@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,7 @@ fun PluginManagerScreen(
     vocabularyRepository: VocabularyRepository,
     json: Json,
     defaultLanguage: ReadingLanguage,
+    initialCategory: String? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -81,10 +83,22 @@ fun PluginManagerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val plugins by pluginManager.plugins.collectAsStateWithLifecycle()
+    var selectedCategory by remember(initialCategory) { mutableStateOf(initialCategory) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var busyPluginId by remember { mutableStateOf<String?>(null) }
     var showAddUrlDialog by remember { mutableStateOf(false) }
     var communityUrlInput by remember { mutableStateOf("") }
+
+    val categories = remember(plugins) {
+        plugins.map { it.manifest.category }.distinct()
+    }
+    val filteredPlugins = remember(plugins, selectedCategory) {
+        if (selectedCategory == null) {
+            plugins
+        } else {
+            plugins.filter { it.manifest.category.equals(selectedCategory, ignoreCase = true) }
+        }
+    }
 
     val glossaryPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -248,7 +262,29 @@ fun PluginManagerScreen(
                 )
             }
 
-            items(plugins, key = { it.id }) { item ->
+            if (categories.isNotEmpty()) {
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        FilterChip(
+                            selected = selectedCategory == null,
+                            onClick = { selectedCategory = null },
+                            label = { Text(stringResource(R.string.reading_filter_all)) }
+                        )
+                        categories.forEach { cat ->
+                            FilterChip(
+                                selected = selectedCategory.equals(cat, ignoreCase = true),
+                                onClick = { selectedCategory = cat },
+                                label = { Text(cat.lowercase().replaceFirstChar { it.uppercase() }) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            items(filteredPlugins, key = { it.id }) { item ->
                 PluginCard(
                     plugin = item,
                     isBusy = busyPluginId == item.id,

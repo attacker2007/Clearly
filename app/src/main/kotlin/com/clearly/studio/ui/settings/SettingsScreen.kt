@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onOpenPlugins: () -> Unit = {},
+    onOpenPlugins: (String?) -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -168,6 +168,11 @@ fun SettingsScreen(
                             label = { Text(label) }
                         )
                     }
+                    FilterChip(
+                        selected = false,
+                        onClick = { onOpenPlugins("LANGUAGE") },
+                        label = { Text(stringResource(R.string.settings_more_languages)) }
+                    )
                 }
             }
 
@@ -482,7 +487,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedButton(
-                    onClick = onOpenPlugins,
+                    onClick = { onOpenPlugins(null) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.settings_manage_plugins))

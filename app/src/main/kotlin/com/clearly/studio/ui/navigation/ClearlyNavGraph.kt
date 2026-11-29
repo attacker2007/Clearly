@@ -57,7 +57,7 @@ object Routes {
     const val SPEAKING = "speaking"
     const val READING = "reading"
     const val SETTINGS = "settings"
-    const val PLUGINS = "settings/plugins"
+    const val PLUGINS = "settings/plugins?category={category}"
     const val AUDIO_RECORDER = "speaking/audio"
     const val VIDEO_RECORDER = "speaking/video?passageId={passageId}"
     const val MEDIA_PLAYER = "speaking/player/{recordingId}"
@@ -71,6 +71,8 @@ object Routes {
 
     fun mediaPlayer(recordingId: Long) = "speaking/player/$recordingId"
     fun passageReader(passageId: Long) = "reading/passage/$passageId"
+    fun plugins(category: String? = null) =
+        if (!category.isNullOrBlank()) "settings/plugins?category=$category" else "settings/plugins?category="
 }
 
 @Composable
@@ -312,18 +314,28 @@ fun ClearlyNavGraph(
                 )
                 SettingsScreen(
                     viewModel = vm,
-                    onOpenPlugins = { navController.navigate(Routes.PLUGINS) },
+                    onOpenPlugins = { cat -> navController.navigate(Routes.plugins(cat)) },
                     onBack = { navController.popBackStack() }
                 )
             }
 
-            composable(Routes.PLUGINS) {
+            composable(
+                route = Routes.PLUGINS,
+                arguments = listOf(
+                    navArgument("category") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { entry ->
+                val initialCategory = entry.arguments?.getString("category")?.ifBlank { null }
                 PluginManagerScreen(
                     pluginManager = container.pluginManager,
                     readingRepository = container.readingRepository,
                     vocabularyRepository = container.vocabularyRepository,
                     json = container.json,
                     defaultLanguage = settings.defaultLanguage,
+                    initialCategory = initialCategory,
                     onBack = { navController.popBackStack() }
                 )
             }

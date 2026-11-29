@@ -177,6 +177,7 @@
     <string name="settings_theme_dark">داكن</string>
     <string name="settings_theme_palette">لوحة الألوان</string>
     <string name="settings_ui_language">لغة التطبيق</string>
+    <string name="settings_more_languages">+ إضافة لغات</string>
     <string name="settings_section_reading">القراءة والمعاجم</string>
     <string name="settings_default_language">لغة القراءة الافتراضية</string>
     <string name="settings_main_language">اللغة الرئيسية (للترجمة)</string>

@@ -217,6 +217,7 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_palette">Color palette</string>
     <string name="settings_ui_language">App language</string>
+    <string name="settings_more_languages">+ More languages</string>
 
     <string name="settings_section_reading">Reading &amp; Dictionaries</string>
     <string name="settings_default_language">Default reading language</string>

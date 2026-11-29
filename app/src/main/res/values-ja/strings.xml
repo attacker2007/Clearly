@@ -217,6 +217,7 @@
     <string name="settings_theme_dark">ダーク</string>
     <string name="settings_theme_palette">カラーパレット</string>
     <string name="settings_ui_language">表示言語</string>
+    <string name="settings_more_languages">+ 言語を追加</string>
 
     <string name="settings_section_reading">リーディングと辞書</string>
     <string name="settings_default_language">既定の読解言語</string>

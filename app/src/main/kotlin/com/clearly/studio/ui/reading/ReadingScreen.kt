@@ -17,13 +17,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
@@ -118,13 +118,13 @@ fun ReadingScreen(
                     )
                     ReadingActionChipTile(
                         label = stringResource(R.string.reading_add_custom),
-                        icon = Icons.Outlined.NoteAdd,
+                        icon = Icons.AutoMirrored.Outlined.NoteAdd,
                         onClick = onOpenAddCustom,
                         modifier = Modifier.weight(1f)
                     )
                     ReadingActionChipTile(
                         label = stringResource(R.string.reading_vocabulary),
-                        icon = Icons.Outlined.LibraryBooks,
+                        icon = Icons.AutoMirrored.Outlined.LibraryBooks,
                         onClick = onOpenVocabulary,
                         modifier = Modifier.weight(1f)
                     )
