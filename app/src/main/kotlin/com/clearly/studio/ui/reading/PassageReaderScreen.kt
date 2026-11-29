@@ -50,6 +50,7 @@ import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -128,6 +129,7 @@ fun PassageReaderScreen(
     passageId: Long,
     viewModel: PassageReaderViewModel,
     ttsReadAloudEnabled: Boolean = false,
+    fullTextTranslatorEnabled: Boolean = false,
     onRecordVideo: (Long) -> Unit,
     onPlayRecording: (Long) -> Unit,
     onBack: () -> Unit
@@ -241,6 +243,13 @@ fun PassageReaderScreen(
             if (restoredScroll) {
                 viewModel.persistScrollPosition(scrollState.value)
             }
+        }
+    }
+
+    LaunchedEffect(state.translationError) {
+        state.translationError?.let { err ->
+            snackbarHostState.showSnackbar(err)
+            viewModel.clearTranslationError()
         }
     }
 
@@ -481,6 +490,61 @@ fun PassageReaderScreen(
                                 }
                             )
                         }
+                        if (fullTextTranslatorEnabled) {
+                            AssistChip(
+                                onClick = { viewModel.translateFullPassage() },
+                                enabled = !state.isTranslatingPassage,
+                                leadingIcon = {
+                                    if (state.isTranslatingPassage) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            strokeWidth = 1.8.dp
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Translate,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(
+                                            if (state.isTranslatingPassage) {
+                                                R.string.plugin_full_translate_loading
+                                            } else {
+                                                R.string.plugin_full_translate_action
+                                            }
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    if (state.translatedParagraphs.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            FilterChip(
+                                selected = state.translationViewMode == PassageTranslationViewMode.ORIGINAL,
+                                onClick = { viewModel.setTranslationViewMode(PassageTranslationViewMode.ORIGINAL) },
+                                label = { Text(stringResource(R.string.plugin_full_translate_mode_original), style = MaterialTheme.typography.labelSmall) }
+                            )
+                            FilterChip(
+                                selected = state.translationViewMode == PassageTranslationViewMode.PARALLEL,
+                                onClick = { viewModel.setTranslationViewMode(PassageTranslationViewMode.PARALLEL) },
+                                label = { Text(stringResource(R.string.plugin_full_translate_mode_parallel), style = MaterialTheme.typography.labelSmall) }
+                            )
+                            FilterChip(
+                                selected = state.translationViewMode == PassageTranslationViewMode.TRANSLATED_ONLY,
+                                onClick = { viewModel.setTranslationViewMode(PassageTranslationViewMode.TRANSLATED_ONLY) },
+                                label = { Text(stringResource(R.string.plugin_full_translate_mode_translated), style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
                     }
 
                     HorizontalDivider(
@@ -522,7 +586,20 @@ fun PassageReaderScreen(
                         }
                     }
 
-                    if (passage.language == ReadingLanguage.JAPANESE &&
+                    if (state.translationViewMode == PassageTranslationViewMode.TRANSLATED_ONLY &&
+                        state.translatedParagraphs.isNotEmpty()
+                    ) {
+                        state.translatedParagraphs.forEach { translatedPara ->
+                            Text(
+                                text = translatedPara,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = settings.readerFontSizeSp.sp,
+                                    lineHeight = (settings.readerFontSizeSp * settings.readerLineHeightMultiplier).sp,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            )
+                        }
+                    } else if (passage.language == ReadingLanguage.JAPANESE &&
                         state.japaneseDisplayMode == JapaneseDisplayMode.WITH_FURIGANA
                     ) {
                         state.rubyParagraphs.forEachIndexed { index, segments ->
@@ -533,13 +610,18 @@ fun PassageReaderScreen(
                                 onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
                                 onNonWordTap = { showChrome = !showChrome }
                             )
+                            if (state.translationViewMode == PassageTranslationViewMode.PARALLEL) {
+                                state.translatedParagraphs.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { tr ->
+                                    TranslatedParagraphCallout(text = tr, fontSizeSp = settings.readerFontSizeSp)
+                                }
+                            }
                         }
                     } else {
                         val contentDirection = if (passage.language.isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
-                        CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
-                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                                state.paragraphs.forEachIndexed { index, tokens ->
-                                    val paraContext = state.rawParagraphs.getOrNull(index)
+                        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            state.paragraphs.forEachIndexed { index, tokens ->
+                                val paraContext = state.rawParagraphs.getOrNull(index)
+                                CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
                                     TokenizedParagraphText(
                                         tokens = tokens,
                                         fontSizeSp = settings.readerFontSizeSp,
@@ -547,6 +629,11 @@ fun PassageReaderScreen(
                                         onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
                                         onNonWordTap = { showChrome = !showChrome }
                                     )
+                                }
+                                if (state.translationViewMode == PassageTranslationViewMode.PARALLEL) {
+                                    state.translatedParagraphs.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { tr ->
+                                        TranslatedParagraphCallout(text = tr, fontSizeSp = settings.readerFontSizeSp)
+                                    }
                                 }
                             }
                         }
@@ -833,6 +920,28 @@ private fun PassageRecordingsBottomSheet(
             }
             Spacer(modifier = Modifier.height(20.dp))
         }
+    }
+}
+
+@Composable
+private fun TranslatedParagraphCallout(
+    text: String,
+    fontSizeSp: Float
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = (fontSizeSp * 0.88f).coerceIn(13f, 22f).sp,
+                lineHeight = (fontSizeSp * 1.35f).sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        )
     }
 }
 

@@ -286,7 +286,16 @@
     <string name="plugin_backup_exported">Backup archive exported</string>
     <string name="plugin_backup_restored">Restored %1$d passages and %2$d words</string>
     <string name="plugin_backup_restored_dedup">Restored %1$d new passages (%2$d duplicates skipped) and %3$d new words</string>
+    <string name="plugin_backup_restored_with_warnings">Restored with warnings</string>
+    <string name="plugin_backup_warnings_header">Warnings:</string>
+    <string name="plugin_backup_error_title">Could not restore backup</string>
+    <string name="plugin_backup_unreadable">Unable to read the selected file. Check file permissions and try again.</string>
     <string name="plugin_backup_invalid">Selected file is not a valid Clearly backup archive.</string>
+    <string name="plugin_full_translate_action">Translate Text</string>
+    <string name="plugin_full_translate_loading">Translating…</string>
+    <string name="plugin_full_translate_mode_original">Original</string>
+    <string name="plugin_full_translate_mode_parallel">Parallel</string>
+    <string name="plugin_full_translate_mode_translated">Translated</string>
 
     <!-- Duplicate Import Check -->
     <string name="import_duplicate_title">Already exists</string>

@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
 import com.clearly.studio.data.plugin.AnkiAndBackupService
 import com.clearly.studio.data.plugin.AnkiAndBackupService.toDomain
+import com.clearly.studio.data.plugin.BackupParseOutcome
 import com.clearly.studio.data.plugin.PluginManager
 import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.plugin.ManagedPluginState
@@ -88,6 +89,7 @@ fun PluginManagerScreen(
     var busyPluginId by remember { mutableStateOf<String?>(null) }
     var showAddUrlDialog by remember { mutableStateOf(false) }
     var communityUrlInput by remember { mutableStateOf("") }
+    var restoreReportDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val categories = remember(plugins) {
         plugins.map { it.manifest.category }.distinct()
@@ -149,45 +151,63 @@ fun PluginManagerScreen(
                 val raw = runCatching {
                     context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 }.getOrNull()
-                val archive = raw?.let { AnkiAndBackupService.parseBackupJson(it, json) }
-                if (archive != null) {
-                    var importedPassages = 0
-                    var skippedPassages = 0
-                    archive.passages.forEach { dto ->
-                        val domain = dto.toDomain()
-                        val existing = readingRepository.findDuplicatePassage(
-                            domain.title,
-                            domain.content,
-                            domain.language
-                        )
-                        if (existing == null) {
-                            readingRepository.insertPassage(domain)
-                            importedPassages++
-                        } else {
-                            skippedPassages++
+                if (raw == null) {
+                    restoreReportDialog = context.getString(R.string.plugin_backup_error_title) to
+                        context.getString(R.string.plugin_backup_unreadable)
+                    return@launch
+                }
+                when (val outcome = AnkiAndBackupService.parseAndValidateBackup(raw, json)) {
+                    is BackupParseOutcome.Error -> {
+                        restoreReportDialog = context.getString(R.string.plugin_backup_error_title) to
+                            outcome.reason
+                    }
+                    is BackupParseOutcome.Success -> {
+                        val archive = outcome.archive
+                        var importedPassages = 0
+                        var skippedPassages = 0
+                        archive.passages.forEach { dto ->
+                            val domain = dto.toDomain()
+                            val existing = readingRepository.findDuplicatePassage(
+                                domain.title,
+                                domain.content,
+                                domain.language
+                            )
+                            if (existing == null) {
+                                readingRepository.insertPassage(domain)
+                                importedPassages++
+                            } else {
+                                skippedPassages++
+                            }
                         }
-                    }
-                    var importedVocab = 0
-                    archive.vocabulary.forEach { dto ->
-                        val domain = dto.toDomain()
-                        if (!vocabularyRepository.isWordSaved(domain.word, domain.language)) {
-                            vocabularyRepository.saveWord(domain)
-                            importedVocab++
+                        var importedVocab = 0
+                        archive.vocabulary.forEach { dto ->
+                            val domain = dto.toDomain()
+                            if (!vocabularyRepository.isWordSaved(domain.word, domain.language)) {
+                                vocabularyRepository.saveWord(domain)
+                                importedVocab++
+                            }
                         }
-                    }
-                    if (archive.installedPlugins.isNotEmpty()) {
-                        pluginManager.restoreInstalledPlugins(archive.installedPlugins)
-                    }
-                    snackbarHostState.showSnackbar(
-                        context.getString(
+                        if (archive.installedPlugins.isNotEmpty()) {
+                            pluginManager.restoreInstalledPlugins(archive.installedPlugins)
+                        }
+                        val summary = context.getString(
                             R.string.plugin_backup_restored_dedup,
                             importedPassages,
                             skippedPassages,
                             importedVocab
                         )
-                    )
-                } else {
-                    snackbarHostState.showSnackbar(context.getString(R.string.plugin_backup_invalid))
+                        if (outcome.warnings.isNotEmpty()) {
+                            val details = buildString {
+                                appendLine(summary)
+                                appendLine()
+                                appendLine(context.getString(R.string.plugin_backup_warnings_header))
+                                outcome.warnings.forEach { w -> appendLine("• $w") }
+                            }.trim()
+                            restoreReportDialog = context.getString(R.string.plugin_backup_restored_with_warnings) to details
+                        } else {
+                            snackbarHostState.showSnackbar(summary)
+                        }
+                    }
                 }
             }
         }
@@ -384,6 +404,19 @@ fun PluginManagerScreen(
             dismissButton = {
                 TextButton(onClick = { showAddUrlDialog = false }) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    restoreReportDialog?.let { (dialogTitle, dialogBody) ->
+        AlertDialog(
+            onDismissRequest = { restoreReportDialog = null },
+            title = { Text(dialogTitle) },
+            text = { Text(dialogBody, style = MaterialTheme.typography.bodySmall) },
+            confirmButton = {
+                TextButton(onClick = { restoreReportDialog = null }) {
+                    Text(stringResource(R.string.action_close))
                 }
             }
         )

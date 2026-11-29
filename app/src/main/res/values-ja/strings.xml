@@ -286,7 +286,16 @@
     <string name="plugin_backup_exported">バックアップを保存しました</string>
     <string name="plugin_backup_restored">文章 %1$d 件と単語 %2$d 件を復元しました</string>
     <string name="plugin_backup_restored_dedup">新規文章 %1$d 件（重複 %2$d 件をスキップ）と新規単語 %3$d 件を復元しました</string>
+    <string name="plugin_backup_restored_with_warnings">警告付きで復元しました</string>
+    <string name="plugin_backup_warnings_header">警告:</string>
+    <string name="plugin_backup_error_title">バックアップを復元できません</string>
+    <string name="plugin_backup_unreadable">選択したファイルを読み込めませんでした。</string>
     <string name="plugin_backup_invalid">有効なClearlyバックアップファイルではありません。</string>
+    <string name="plugin_full_translate_action">全文翻訳</string>
+    <string name="plugin_full_translate_loading">翻訳中…</string>
+    <string name="plugin_full_translate_mode_original">原文</string>
+    <string name="plugin_full_translate_mode_parallel">対訳表示</string>
+    <string name="plugin_full_translate_mode_translated">翻訳のみ</string>
 
     <!-- Duplicate Import Check -->
     <string name="import_duplicate_title">すでに存在します</string>

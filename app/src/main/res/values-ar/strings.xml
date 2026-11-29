@@ -231,7 +231,16 @@
     <string name="plugin_backup_exported">تم تصدير النسخة الاحتياطية</string>
     <string name="plugin_backup_restored">تمت استعادة %1$d نص و %2$d كلمة</string>
     <string name="plugin_backup_restored_dedup">تمت استعادة %1$d نص جديد (تم تخطي %2$d مكرر) و %3$d كلمة جديدة</string>
+    <string name="plugin_backup_restored_with_warnings">تمت الاستعادة مع تحذيرات</string>
+    <string name="plugin_backup_warnings_header">التحذيرات:</string>
+    <string name="plugin_backup_error_title">تعذرت استعادة النسخة الاحتياطية</string>
+    <string name="plugin_backup_unreadable">تعذرت قراءة الملف المحدد. تحقق من الأذونات وحاول مجدداً.</string>
     <string name="plugin_backup_invalid">الملف المحدد ليس نسخة احتياطية صالحة.</string>
+    <string name="plugin_full_translate_action">ترجمة النص</string>
+    <string name="plugin_full_translate_loading">جارٍ الترجمة…</string>
+    <string name="plugin_full_translate_mode_original">الأصل</string>
+    <string name="plugin_full_translate_mode_parallel">متوازي</string>
+    <string name="plugin_full_translate_mode_translated">مترجم</string>
     <string name="import_duplicate_title">موجود بالفعل</string>
     <string name="import_duplicate_message">يوجد نص مطابق لـ \"%1$s\" بالفعل في مكتبتك. هل تريد فتح النص الموجود أم حفظ نسخة؟</string>
     <string name="import_duplicate_open_existing">فتح الموجود</string>

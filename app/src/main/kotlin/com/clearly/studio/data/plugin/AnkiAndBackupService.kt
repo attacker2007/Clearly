@@ -35,12 +35,25 @@ data class BackupVocabDto(
 
 @Serializable
 data class ClearlyBackupArchive(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     val exportedAtMs: Long = System.currentTimeMillis(),
     val passages: List<BackupPassageDto> = emptyList(),
     val vocabulary: List<BackupVocabDto> = emptyList(),
     val installedPlugins: List<InstalledPluginRecord> = emptyList()
-)
+) {
+    companion object {
+        const val CURRENT_SCHEMA_VERSION = 1
+    }
+}
+
+sealed interface BackupParseOutcome {
+    data class Success(
+        val archive: ClearlyBackupArchive,
+        val warnings: List<String> = emptyList()
+    ) : BackupParseOutcome
+
+    data class Error(val reason: String) : BackupParseOutcome
+}
 
 object AnkiAndBackupService {
 
@@ -100,7 +113,81 @@ object AnkiAndBackupService {
     }
 
     fun parseBackupJson(rawJson: String, json: Json): ClearlyBackupArchive? =
-        runCatching { json.decodeFromString<ClearlyBackupArchive>(rawJson) }.getOrNull()
+        (parseAndValidateBackup(rawJson, json) as? BackupParseOutcome.Success)?.archive
+
+    fun parseAndValidateBackup(rawJson: String, json: Json): BackupParseOutcome {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) {
+            return BackupParseOutcome.Error("Backup file is empty.")
+        }
+        if (!trimmed.startsWith("{")) {
+            return BackupParseOutcome.Error("File is not a valid JSON backup archive.")
+        }
+
+        val parsed = runCatching { json.decodeFromString<ClearlyBackupArchive>(trimmed) }
+            .getOrElse { ex ->
+                return BackupParseOutcome.Error(
+                    "Could not parse backup archive: ${ex.localizedMessage ?: "malformed JSON"}."
+                )
+            }
+
+        val warnings = mutableListOf<String>()
+        if (parsed.schemaVersion > ClearlyBackupArchive.CURRENT_SCHEMA_VERSION) {
+            warnings.add(
+                "Backup uses a newer schema (v${parsed.schemaVersion}); some newer fields may be skipped."
+            )
+        } else if (parsed.schemaVersion < 1) {
+            warnings.add("Legacy backup schema detected (v${parsed.schemaVersion}); migrated using safe defaults.")
+        }
+
+        val validPassages = mutableListOf<BackupPassageDto>()
+        var invalidPassageCount = 0
+        val unknownLanguages = mutableSetOf<String>()
+        parsed.passages.forEach { dto ->
+            if (dto.title.isBlank() || dto.content.isBlank()) {
+                invalidPassageCount++
+            } else {
+                if (ReadingLanguage.fromCodeOrNull(dto.languageCode) == null) {
+                    unknownLanguages.add(dto.languageCode)
+                }
+                validPassages.add(dto)
+            }
+        }
+        if (invalidPassageCount > 0) {
+            warnings.add("Skipped $invalidPassageCount incomplete passage(s) with missing title or content.")
+        }
+
+        val validVocab = mutableListOf<BackupVocabDto>()
+        var invalidVocabCount = 0
+        parsed.vocabulary.forEach { dto ->
+            if (dto.word.isBlank() || dto.meaning.isBlank()) {
+                invalidVocabCount++
+            } else {
+                if (ReadingLanguage.fromCodeOrNull(dto.languageCode) == null) {
+                    unknownLanguages.add(dto.languageCode)
+                }
+                validVocab.add(dto)
+            }
+        }
+        if (invalidVocabCount > 0) {
+            warnings.add("Skipped $invalidVocabCount incomplete vocabulary item(s).")
+        }
+
+        if (unknownLanguages.isNotEmpty()) {
+            warnings.add(
+                "Unrecognized language code(s) (${unknownLanguages.joinToString(", ")}) defaulted to English."
+            )
+        }
+
+        if (validPassages.isEmpty() && validVocab.isEmpty() && parsed.installedPlugins.isEmpty()) {
+            return BackupParseOutcome.Error("Backup archive contains no restorable passages, vocabulary, or plugins.")
+        }
+
+        return BackupParseOutcome.Success(
+            archive = parsed.copy(passages = validPassages, vocabulary = validVocab),
+            warnings = warnings
+        )
+    }
 
     fun BackupPassageDto.toDomain(): ReadingPassage = ReadingPassage(
         title = title,

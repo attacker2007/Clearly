@@ -1,5 +1,8 @@
 package com.clearly.studio.ui.navigation
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
@@ -8,8 +11,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -85,41 +92,36 @@ fun ClearlyNavGraph(
     val currentRoute = backStackEntry?.destination?.route
     val enabledPlugins by container.pluginManager.enabledPluginIds.collectAsStateWithLifecycle()
 
-    val showBottomBar = currentRoute == Routes.SPEAKING || currentRoute == Routes.READING
+    val showTopLevelNav = currentRoute == Routes.SPEAKING || currentRoute == Routes.READING
+    val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
+
+    val navigateTopLevel: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (showBottomBar) {
+            if (showTopLevelNav && !useNavigationRail) {
                 NavigationBar(
                     containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
                 ) {
                     NavigationBarItem(
                         selected = currentRoute == Routes.SPEAKING,
-                        onClick = {
-                            navController.navigate(Routes.SPEAKING) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navigateTopLevel(Routes.SPEAKING) },
                         icon = { Icon(Icons.Outlined.Mic, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_speaking)) }
                     )
                     NavigationBarItem(
                         selected = currentRoute == Routes.READING,
-                        onClick = {
-                            navController.navigate(Routes.READING) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navigateTopLevel(Routes.READING) },
                         icon = { Icon(Icons.Outlined.AutoStories, contentDescription = null) },
                         label = { Text(stringResource(R.string.nav_reading)) }
                     )
@@ -127,11 +129,40 @@ fun ClearlyNavGraph(
             }
         }
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = Routes.SPEAKING,
-            modifier = Modifier.padding(innerPadding)
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
         ) {
+            if (showTopLevelNav && useNavigationRail) {
+                NavigationRail(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    NavigationRailItem(
+                        selected = currentRoute == Routes.SPEAKING,
+                        onClick = { navigateTopLevel(Routes.SPEAKING) },
+                        icon = { Icon(Icons.Outlined.Mic, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_speaking)) }
+                    )
+                    NavigationRailItem(
+                        selected = currentRoute == Routes.READING,
+                        onClick = { navigateTopLevel(Routes.READING) },
+                        icon = { Icon(Icons.Outlined.AutoStories, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_reading)) }
+                    )
+                }
+                VerticalDivider(
+                    modifier = Modifier.fillMaxHeight(),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
+
+            NavHost(
+                navController = navController,
+                startDestination = Routes.SPEAKING,
+                modifier = Modifier.weight(1f)
+            ) {
             composable(Routes.SPEAKING) {
                 val vm: SpeakingViewModel = viewModel(
                     factory = simpleFactory {
@@ -288,7 +319,8 @@ fun ClearlyNavGraph(
                             dictionaryRepository = container.dictionaryRepository,
                             vocabularyRepository = container.vocabularyRepository,
                             settingsRepository = container.settingsRepository,
-                            textTokenizer = container.textTokenizer
+                            textTokenizer = container.textTokenizer,
+                            fullTextTranslationService = container.fullTextTranslationService
                         )
                     }
                 )
@@ -296,6 +328,7 @@ fun ClearlyNavGraph(
                     passageId = passageId,
                     viewModel = vm,
                     ttsReadAloudEnabled = PluginIds.SHADOWING_TTS in enabledPlugins,
+                    fullTextTranslatorEnabled = PluginIds.FULL_TEXT_TRANSLATOR in enabledPlugins,
                     onRecordVideo = { pId -> navController.navigate(Routes.videoRecorder(pId)) },
                     onPlayRecording = { rId -> navController.navigate(Routes.mediaPlayer(rId)) },
                     onBack = { navController.popBackStack() }
@@ -339,6 +372,7 @@ fun ClearlyNavGraph(
                     onBack = { navController.popBackStack() }
                 )
             }
+        }
         }
     }
 }

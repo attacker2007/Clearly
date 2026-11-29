@@ -1,0 +1,11 @@
+{
+  "id": "clearly.plugin.full-text-translator",
+  "name": "Full-Text Passage Translator",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "author": "Clearly Community",
+  "category": "READING",
+  "license": "MIT",
+  "description": "Translate entire reading passages into your main language with Original, Parallel (side-by-side paragraphs), and Translated reading views.",
+  "changelog": "1.0.0: Paragraph-by-paragraph full passage translation with parallel study view."
+}

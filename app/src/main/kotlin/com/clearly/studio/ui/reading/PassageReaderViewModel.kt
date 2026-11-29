@@ -3,6 +3,8 @@ package com.clearly.studio.ui.reading
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.clearly.studio.data.ai.TextSanitizer
+import com.clearly.studio.data.plugin.FullTextTranslationResult
+import com.clearly.studio.data.plugin.FullTextTranslationService
 import com.clearly.studio.data.tokenizer.JapaneseDisplayMode
 import com.clearly.studio.data.tokenizer.JapaneseScriptHelper
 import com.clearly.studio.data.tokenizer.PassageTextTokenizer
@@ -37,12 +39,22 @@ data class LookupUiState(
     val isSavedToVocab: Boolean = false
 )
 
+enum class PassageTranslationViewMode {
+    ORIGINAL,
+    PARALLEL,
+    TRANSLATED_ONLY
+}
+
 data class PassageReaderUiState(
     val passage: ReadingPassage? = null,
     val rawParagraphs: List<String> = emptyList(),
     val paragraphs: List<List<TextToken>> = emptyList(),
     val rubyParagraphs: List<List<RubySegment>> = emptyList(),
     val japaneseDisplayMode: JapaneseDisplayMode = JapaneseDisplayMode.WITH_FURIGANA,
+    val translatedParagraphs: List<String> = emptyList(),
+    val isTranslatingPassage: Boolean = false,
+    val translationViewMode: PassageTranslationViewMode = PassageTranslationViewMode.ORIGINAL,
+    val translationError: String? = null,
     val passageRecordings: List<Recording> = emptyList(),
     val lookup: LookupUiState = LookupUiState()
 )
@@ -53,7 +65,8 @@ class PassageReaderViewModel(
     private val dictionaryRepository: DictionaryRepository,
     private val vocabularyRepository: VocabularyRepository,
     private val settingsRepository: SettingsRepository,
-    private val textTokenizer: PassageTextTokenizer
+    private val textTokenizer: PassageTextTokenizer,
+    private val fullTextTranslationService: FullTextTranslationService? = null
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PassageReaderUiState())
@@ -244,6 +257,57 @@ class PassageReaderViewModel(
                 it.copy(lookup = it.lookup.copy(isSavedToVocab = true))
             }
         }
+    }
+
+    fun translateFullPassage() {
+        val state = _uiState.value
+        val passage = state.passage ?: return
+        val service = fullTextTranslationService ?: return
+        if (state.isTranslatingPassage) return
+
+        // If already translated, cycle or show Parallel view immediately
+        if (state.translatedParagraphs.isNotEmpty()) {
+            val nextMode = when (state.translationViewMode) {
+                PassageTranslationViewMode.ORIGINAL -> PassageTranslationViewMode.PARALLEL
+                PassageTranslationViewMode.PARALLEL -> PassageTranslationViewMode.TRANSLATED_ONLY
+                PassageTranslationViewMode.TRANSLATED_ONLY -> PassageTranslationViewMode.ORIGINAL
+            }
+            _uiState.update { it.copy(translationViewMode = nextMode, translationError = null) }
+            return
+        }
+
+        _uiState.update { it.copy(isTranslatingPassage = true, translationError = null) }
+        viewModelScope.launch {
+            val targetLang = settingsRepository.settings.first().mainLanguage
+            when (val res = service.translateParagraphs(state.rawParagraphs, passage.language, targetLang)) {
+                is FullTextTranslationResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isTranslatingPassage = false,
+                            translatedParagraphs = res.translatedParagraphs,
+                            translationViewMode = PassageTranslationViewMode.PARALLEL,
+                            translationError = null
+                        )
+                    }
+                }
+                is FullTextTranslationResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isTranslatingPassage = false,
+                            translationError = res.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun setTranslationViewMode(mode: PassageTranslationViewMode) {
+        _uiState.update { it.copy(translationViewMode = mode) }
+    }
+
+    fun clearTranslationError() {
+        _uiState.update { it.copy(translationError = null) }
     }
 
     fun dismissLookup() {

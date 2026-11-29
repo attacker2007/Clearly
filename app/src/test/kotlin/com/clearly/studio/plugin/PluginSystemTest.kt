@@ -201,4 +201,58 @@ class PluginSystemTest {
         assertTrue(parsed.uiOption.isRtl)
         assertEquals("العربية", parsed.uiOption.nativeLabel)
     }
+
+    @Test
+    fun backupValidationReportsWarningsAndErrorsCleanly() {
+        val corrupt = AnkiAndBackupService.parseAndValidateBackup("not json", json)
+        assertTrue(corrupt is com.clearly.studio.data.plugin.BackupParseOutcome.Error)
+
+        val futureSchemaWithBadEntry = """
+            {
+              "schemaVersion": 99,
+              "passages": [
+                {"title": "Valid", "content": "Hello world.", "languageCode": "zz", "proficiencyLevelId": "ielts_7", "source": "CUSTOM"},
+                {"title": "", "content": "Missing title", "languageCode": "en", "proficiencyLevelId": "ielts_7", "source": "CUSTOM"}
+              ],
+              "vocabulary": []
+            }
+        """.trimIndent()
+        val outcome = AnkiAndBackupService.parseAndValidateBackup(futureSchemaWithBadEntry, json)
+        assertTrue(outcome is com.clearly.studio.data.plugin.BackupParseOutcome.Success)
+        val success = outcome as com.clearly.studio.data.plugin.BackupParseOutcome.Success
+        assertEquals(1, success.archive.passages.size)
+        assertTrue(success.warnings.any { it.contains("newer schema") })
+        assertTrue(success.warnings.any { it.contains("incomplete passage") })
+        assertTrue(success.warnings.any { it.contains("zz") })
+    }
+
+    @Test
+    fun fullTextTranslationServiceStripsFuriganaAndTranslatesParagraphs() = runTest {
+        val fakeProvider = object : com.clearly.studio.domain.provider.TranslationProvider {
+            override val id = "fake"
+            override val displayName = "Fake"
+            override suspend fun translate(
+                text: String,
+                sourceLanguage: ReadingLanguage,
+                targetLanguage: ReadingLanguage
+            ) = com.clearly.studio.domain.model.TranslationResult(
+                sourceText = text,
+                translatedText = "EN:$text",
+                sourceLanguage = sourceLanguage,
+                targetLanguage = targetLanguage,
+                providerName = displayName
+            )
+        }
+        val service = com.clearly.studio.data.plugin.FullTextTranslationService(fakeProvider)
+        val res = service.translateParagraphs(
+            paragraphs = listOf("日本語[にほんご]の勉強[べんきょう]。", "毎日[まいにち]練習[れんしゅう]します。"),
+            sourceLanguage = ReadingLanguage.JAPANESE,
+            targetLanguage = ReadingLanguage.ENGLISH
+        )
+        assertTrue(res is com.clearly.studio.data.plugin.FullTextTranslationResult.Success)
+        val translated = (res as com.clearly.studio.data.plugin.FullTextTranslationResult.Success).translatedParagraphs
+        assertEquals(2, translated.size)
+        assertEquals("EN:日本語の勉強。", translated[0])
+        assertFalse(translated[0].contains("["))
+    }
 }

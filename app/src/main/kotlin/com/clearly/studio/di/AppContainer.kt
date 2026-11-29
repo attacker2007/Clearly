@@ -13,6 +13,7 @@ import com.clearly.studio.data.dictionary.OfflineStarterDictionaryProvider
 import com.clearly.studio.data.dictionary.WiktionaryDictionaryApiProvider
 import com.clearly.studio.data.local.db.ClearlyDatabase
 import com.clearly.studio.data.local.preferences.SettingsDataStore
+import com.clearly.studio.data.plugin.FullTextTranslationService
 import com.clearly.studio.data.plugin.PluginManager
 import com.clearly.studio.data.plugin.WebArticleExtractor
 import com.clearly.studio.data.repository.ReadingRepositoryImpl
@@ -114,6 +115,10 @@ class AppContainer(context: Context) {
     )
 
     val webArticleExtractor: WebArticleExtractor = WebArticleExtractor(httpClient)
+
+    val fullTextTranslationService: FullTextTranslationService = FullTextTranslationService(
+        translationProvider = pluginRegistry.translationProviders().firstOrNull()
+    )
 
     val dictionaryRepository: DictionaryRepository = CompositeDictionaryRepository(
         cacheDao = database.dictionaryCacheDao(),

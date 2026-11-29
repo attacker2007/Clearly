@@ -11,6 +11,7 @@ object PluginIds {
     const val YOMITAN_IMPORTER = "clearly.plugin.yomitan-importer"
     const val SHADOWING_TTS = "clearly.plugin.shadowing-tts"
     const val ARTICLE_IMPORTER = "clearly.plugin.article-importer"
+    const val FULL_TEXT_TRANSLATOR = "clearly.plugin.full-text-translator"
     const val ANKI_EXPORT = "clearly.plugin.anki-export"
     const val COMMUNITY_THEMES = "clearly.plugin.community-themes"
     const val LOCAL_BACKUP = "clearly.plugin.local-backup"

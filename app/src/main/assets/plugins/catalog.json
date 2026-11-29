@@ -102,6 +102,17 @@
       "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/article-importer/plugin.json"
     },
     {
+      "id": "clearly.plugin.full-text-translator",
+      "name": "Full-Text Passage Translator",
+      "version": "1.0.0",
+      "minAppVersion": "1.0.0",
+      "author": "Clearly Community",
+      "category": "READING",
+      "description": "Translate entire reading passages into your main language with Original, Parallel, and Translated views.",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/full-text-translator/plugin.json"
+    },
+    {
       "id": "clearly.plugin.anki-export",
       "name": "Anki Exporter & Flashcards",
       "version": "1.0.0",

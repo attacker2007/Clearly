@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Forward10
@@ -298,11 +301,19 @@ private fun AudioPlaybackContent(
         }
     }
 
-    Column(
-        modifier = modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
         Icon(
             imageVector = Icons.Outlined.Mic,
             contentDescription = null,
@@ -424,6 +435,7 @@ private fun AudioPlaybackContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -486,7 +498,6 @@ private fun VideoPlaybackContent(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(9f / 16f)
                 .weight(1f)
         )
         Spacer(modifier = Modifier.height(12.dp))
