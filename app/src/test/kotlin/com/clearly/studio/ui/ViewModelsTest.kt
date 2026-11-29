@@ -196,12 +196,17 @@ class ViewModelsTest {
     private class FakeSettingsRepository(initial: AppSettings) : SettingsRepository {
         override val settings = MutableStateFlow(initial)
         override suspend fun setThemeMode(mode: ThemeMode) {}
+        override suspend fun setThemePaletteId(paletteId: String) {}
+        override suspend fun setUiLanguageTag(tag: String) {}
         override suspend fun setDefaultLanguage(language: ReadingLanguage) {}
+        override suspend fun setMainLanguage(language: ReadingLanguage) {}
         override suspend fun setDefaultProficiency(level: ProficiencyLevel) {}
         override suspend fun setVideoQuality(quality: VideoQualityPreset) {}
         override suspend fun setReaderFontSize(sizeSp: Float) {}
         override suspend fun setReaderLineHeight(multiplier: Float) {}
         override suspend fun setOnlineDictionaryFallback(enabled: Boolean) {}
+        override suspend fun setEnabledDictionaryIds(ids: Set<String>) {}
+        override suspend fun setDefaultDictionaryId(id: String) {}
         override suspend fun updateAiConfig(config: AiProviderConfig) {}
         override suspend fun getStorageSummary() = StorageSummary()
     }

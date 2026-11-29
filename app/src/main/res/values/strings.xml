@@ -183,8 +183,20 @@
     <string name="dictionary_saved_vocab">Saved in Vocabulary</string>
     <string name="dictionary_source_cache">Offline cache</string>
     <string name="dictionary_source_starter">Offline starter</string>
+    <string name="dictionary_source_abbreviations">Context abbreviations</string>
     <string name="dictionary_source_online_en">Online · Free Dictionary</string>
     <string name="dictionary_source_online_ja">Online · Jisho</string>
+    <string name="dictionary_source_wiktionary">Online · Wiktionary</string>
+    <string name="dictionary_source_translation">Translation</string>
+    <string name="dictionary_source_plugin">Plugin</string>
+    <string name="dictionary_translation_label">Translation (%1$s)</string>
+
+    <!-- Japanese Script Display Modes -->
+    <string name="reader_ja_mode_furigana">Furigana</string>
+    <string name="reader_ja_mode_kanji">Kanji</string>
+    <string name="reader_ja_mode_hiragana">ひらがな</string>
+    <string name="reader_ja_mode_katakana">カタカナ</string>
+    <string name="reader_ja_mode_romaji">Romaji</string>
 
     <!-- Vocabulary -->
     <string name="vocab_title">Vocabulary</string>
@@ -203,12 +215,20 @@
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_palette">Color palette</string>
+    <string name="settings_ui_language">App language</string>
 
-    <string name="settings_section_reading">Reading Defaults</string>
-    <string name="settings_default_language">Default language</string>
+    <string name="settings_section_reading">Reading &amp; Dictionaries</string>
+    <string name="settings_default_language">Default reading language</string>
+    <string name="settings_main_language">Main language (translations)</string>
+    <string name="settings_main_language_desc">Translate words from other reading languages into your main language.</string>
     <string name="settings_default_level">Default proficiency</string>
-    <string name="settings_online_dictionary">Online dictionary fallback</string>
-    <string name="settings_online_dictionary_desc">Query Free Dictionary (EN) or Jisho (JA) when a word is not in local offline cache. Results are cached locally.</string>
+    <string name="settings_online_dictionary">Online dictionary &amp; translation</string>
+    <string name="settings_online_dictionary_desc">Query enabled online dictionaries and cross-language translation when needed. Results are cached locally.</string>
+    <string name="settings_dictionaries_active">Active dictionaries</string>
+    <string name="settings_dictionaries_active_desc">Enable multiple dictionaries at once to compare definitions.</string>
+    <string name="settings_dictionary_default">Default dictionary</string>
+    <string name="settings_section_plugins">Plugins &amp; Extensions</string>
 
     <string name="settings_section_recording">Recording</string>
     <string name="settings_video_quality">Video quality</string>

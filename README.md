@@ -1,61 +1,121 @@
-# Clearly — Personal Speaking & Reading Studio
+# Clearly — Open-Access Speaking & Reading Studio
 
-A minimalist, local-first native Android application for personal speaking and reading practice. Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, CameraX, and AndroidX Media3.
+[![Android](https://img.shields.io/badge/Platform-Android%208.0%2B-3DDC84?logo=android&logoColor=white)](https://github.com/attacker2007/Clearly/releases)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Local-First](https://img.shields.io/badge/Privacy-100%25%20Local--First-284B63)](#privacy--local-first-design)
 
-No accounts, no gamification, no ads, no analytics, and no automatic cloud uploads.
+**Clearly** is a calm, open-access, local-first Android studio for deliberate speaking and reading practice. Built with Kotlin, Jetpack Compose, Material 3, Room, DataStore, CameraX, and AndroidX Media3.
 
-## Features
+Originally built for personal daily practice and shared openly so anyone can use, study, fork, or extend it — with **no accounts, no gamification, no ads, no analytics, and no automatic cloud uploads**.
+
+---
+
+## Highlights
 
 ### Speaking Studio
-- **Audio Recording**: Start, pause, resume, stop & save, live audio level waveform, optional naming, background foreground-service recording, automatic pause on audio focus interruptions (such as incoming phone calls), and file verification before marking saved.
-- **Video Recording**: CameraX live preview, front/rear camera switching, 720p/1080p quality presets, start/pause/resume/stop recording.
-- **Recording Library**: Chronological library with audio/video indicators, duration, date/time, file size, missing-file detection, search by name, sort (Newest / Oldest / Name), rename, delete with confirmation, and native Media3 playback (with background audio MediaSession controls).
+- **Audio & Video Recording**: Foreground audio recorder with live waveform, pause/resume, interruption handling, and CameraX 720p/1080p video recording with front/rear switching.
+- **Read-Aloud Practice**: Record audio or video directly inside any reading passage and jump between your recording and its linked text without losing playback position.
+- **Clean Playback Lifecycle**: Media3 playback pauses cleanly when backgrounded or switching screens, stops when exiting the player, and remembers your position when checking the passage text.
 
 ### Reading Studio
-- **Reading Library**: Organizes custom and generated passages with bookmarking, search, rename, and deletion.
-- **Custom Reading Materials**: Paste text or import `.txt` files with full paragraph preservation, language, and proficiency tagging. Works 100% offline.
-- **Distraction-Free Reader**: Adjustable font size and line spacing, light/dark themes, persistent reading scroll position, and tap-to-hide chrome.
-- **Integrated Dictionary & Thesaurus**: Tap any word (or search a phrase) without leaving the passage. Includes rule-based + lexicon-assisted Japanese tokenization for space-free Japanese text, local Room lookup caching, a bundled offline starter lexicon, and optional online fallback.
-- **Vocabulary Collection**: Personal reference list storing word, reading/IPA, meaning, part of speech, language, source passage, and date saved.
-- **Optional AI Text Generation**: Provider-independent architecture with a Gemini implementation supporting English (IELTS Band 4–9, CEFR A1–C2) and Japanese (JLPT N5–N1), Short/Medium/Long lengths, and preset or custom topics.
+- **Distraction-Free Reader**: Adjustable font size and line spacing, Light/Dark themes with multiple color palettes (*Editorial Studio*, *Warm Sepia*, *Quiet Sage*), persistent scroll position, and tap-to-hide chrome.
+- **Japanese Reading Guides & Script Modes**: Switch Japanese passages between **Furigana** (kanji with reading guides above), **Kanji**, **Hiragana (ひらがな)**, **Katakana (カタカナ)**, and **Hepburn Romaji** — with automatic Unicode cleanup and kana+romaji dictionary readings.
+- **Multi-Dictionary, Context Abbreviations & Translation**:
+  - Enable **multiple dictionaries simultaneously** (Offline Starter, Context Abbreviations, Free Dictionary, Jisho, Wiktionary) and choose one as your **Default**.
+  - **Context-Aware Abbreviations**: Acronyms and abbreviations (such as `ML`, `API`, `OS`, `RAM`, `AI`, `GDP`, `JLPT`) are ranked using the surrounding passage context.
+  - **Cross-Language Translation**: Automatically translate words from any reading language into your chosen **Main Language**.
+- **Multi-Language Reading & UI**: Built-in reading support for **English**, **Japanese (日本語)**, **Spanish (Español)**, and **French (Français)**, plus in-app UI language switching (**System**, **English**, **日本語**).
+- **Optional AI Passage Generation**: Bring your own **Gemini** or **OpenAI-Compatible** (OpenRouter, OpenAI, self-hosted proxy) key to generate level-calibrated passages. Works 100% offline with custom text and `.txt` imports.
+
+---
+
+## Download & Install
+
+1. Download the latest `Clearly-v*.apk` from [GitHub Releases](https://github.com/attacker2007/Clearly/releases).
+2. Install it on Android 8.0 (API 26) or newer.
+
+### Optional AI Configuration
+1. Open **Settings → AI Text Generation (Optional)**.
+2. Choose **Gemini** or **OpenAI-Compatible** (OpenRouter / OpenAI / custom proxy), enter your key and model, and tap **Save**.
+3. Credentials are stored locally on your device only.
+
+---
+
+## Extending Clearly
+
+Clearly is structured around lightweight registries so adding new themes, languages, plugins, or features takes minimal code:
+
+### 1. Add a New Theme Palette
+Register a `ClearlyThemePalette` (Light + Dark `ColorScheme`) in [`ThemeRegistry.kt`](app/src/main/kotlin/com/clearly/studio/ui/theme/ThemeRegistry.kt) or from a plugin:
+
+```kotlin
+ThemeRegistry.register(
+    ClearlyThemePalette(
+        id = "midnight",
+        displayName = "Midnight Ink",
+        lightColors = lightColorScheme(/* ... */),
+        darkColors = darkColorScheme(/* ... */)
+    )
+)
+```
+It appears automatically in **Settings → Appearance → Color palette**.
+
+### 2. Add a New UI Language
+1. Copy `app/src/main/res/values/strings.xml` to `app/src/main/res/values-<lang>/strings.xml` and translate the strings.
+2. Add one entry to [`LanguageRegistry.kt`](app/src/main/kotlin/com/clearly/studio/domain/language/LanguageRegistry.kt):
+   ```kotlin
+   LanguageRegistry.registerUiLanguage(UiLanguageOption("es", "Español"))
+   ```
+It appears immediately in **Settings → Appearance → App language**.
+
+### 3. Add a New Text / Reading Language
+1. Add the language enum entry and proficiency levels in [`ReadingModels.kt`](app/src/main/kotlin/com/clearly/studio/domain/model/ReadingModels.kt).
+2. Register a `ReadingLanguagePack` in [`LanguageRegistry.kt`](app/src/main/kotlin/com/clearly/studio/domain/language/LanguageRegistry.kt) (prompt instructions, length guidance, and optional custom tokenizer).
+
+### 4. Add a New Plugin (Dictionaries, Translators, Themes, Languages, Features)
+Implement [`ClearlyPlugin`](app/src/main/kotlin/com/clearly/studio/domain/plugin/ClearlyPlugin.kt) and register it in [`AppContainer.kt`](app/src/main/kotlin/com/clearly/studio/di/AppContainer.kt):
+
+```kotlin
+class MyCustomPlugin : ClearlyPlugin {
+    override val id = "community.my_plugin"
+    override val name = "My Custom Plugin"
+    override val version = "1.0.0"
+    override val description = "Adds a custom offline dictionary and theme."
+
+    override fun dictionaryProviders() = listOf(MyDictionaryProvider())
+    override fun themePalettes() = listOf(MyCustomPalette)
+}
+```
+All contributed dictionaries, themes, languages, and features are wired automatically into Settings and the Reader.
+
+### 5. Add a New Feature Screen
+1. Define a route in [`ClearlyNavGraph.kt`](app/src/main/kotlin/com/clearly/studio/ui/navigation/ClearlyNavGraph.kt) and expose a `FeatureModuleDescriptor` from your `ClearlyPlugin`.
+2. Add your ViewModel and Compose screen under `app/src/main/kotlin/com/clearly/studio/ui/<feature>/`.
+
+---
 
 ## Architecture
 
-Clean Architecture + MVVM structured under `com.clearly.studio`:
-- `domain/`: Pure models (including cloud-sync-ready `syncState` / `remoteId` fields), repository contracts, provider interfaces (`ContentGenerationProvider`, `DictionaryProvider`, `JapaneseTokenizer`), and `MediaStorageManager`.
-- `data/`: Room database (`ClearlyDatabase` with exported schemas), DataStore preferences (`SettingsDataStore`), MediaStore storage (`AndroidMediaStorageManager`), dictionary providers, Japanese tokenizer, and Gemini REST provider.
-- `service/`: `AudioRecordingService` (foreground microphone service) and `AudioPlaybackService` (Media3 `MediaSessionService`).
-- `ui/`: Minimalist Compose screens, Material 3 editorial theme, ViewModels, and Navigation Compose graph.
+Clean Architecture + MVVM under `com.clearly.studio`:
+- `domain/`: Pure models, repository contracts, `LanguageRegistry`, `ClearlyPlugin` / `PluginRegistry`, and provider interfaces.
+- `data/`: Room database (`ClearlyDatabase` with exported schemas), DataStore preferences, MediaStore storage, multi-dictionary + context-abbreviation + translation providers, Japanese script/tokenizer engine, and AI providers.
+- `service/`: `AudioRecordingService` (foreground mic service) and `AudioPlaybackService` (Media3 `MediaSessionService`).
+- `ui/`: Minimalist Jetpack Compose screens, `ThemeRegistry`, ViewModels, and Navigation Compose graph.
 
-## Local Storage Locations
+---
 
-- **Audio recordings**: `Recordings/Clearly/Speaking/Audio/` (Android 12+), `Music/Clearly/Speaking/Audio/` (Android 10–11), or app-scoped `Speaking/Audio/` (Android 8–9).
-- **Video recordings**: `Movies/Clearly/Speaking/Video/` (Android 10+) or app-scoped `Speaking/Video/` (Android 8–9).
-- **Structured data**: Local Room database (`clearly_studio.db`) and DataStore (`clearly_settings`).
+## Privacy & Local-First Design
 
-## External Services (Optional)
+- **Audio recordings**: `Recordings/Clearly/Speaking/Audio/` (Android 12+), `Music/Clearly/Speaking/Audio/` (Android 10–11), or app-scoped storage (Android 8–9).
+- **Video recordings**: `Movies/Clearly/Speaking/Video/` (Android 10+) or app-scoped storage (Android 8–9).
+- **App data**: Local Room database (`clearly_studio.db`) and DataStore (`clearly_settings`).
+- **Optional external services**: Free Dictionary API, Jisho API, Wiktionary REST API, MyMemory Translation API, and user-configured Gemini / OpenAI-compatible endpoints. All online lookups can be toggled off in Settings.
 
-All external requests are optional and clearly marked in the UI:
-1. **Free Dictionary API** (`api.dictionaryapi.dev`) — English online dictionary fallback (definitions, IPA, examples, synonyms, antonyms).
-2. **Jisho API** (`jisho.org/api/v1/search/words`) — Japanese online dictionary fallback (readings, kanji, meanings, JLPT tags).
-3. **Gemini API** (`generativelanguage.googleapis.com`) or a user-configured **backend proxy URL** — optional passage generation. No API keys are hardcoded or committed.
-
-### Configuring Gemini API (Optional)
-1. Open **Settings** (gear icon) -> **AI Text Generation (Optional)**.
-2. Enter your Gemini API key (or a personal backend proxy URL) and optional model name (defaults to `gemini-2.5-flash`).
-3. Tap **Save**. Keys are stored locally in DataStore on your device only. Note that a Google AI Pro subscription does not automatically include Gemini API billing.
-
-## Download & Install (Beta)
-
-Download the latest `Clearly-v*.apk` from the [GitHub Releases](https://github.com/attacker2007/Clearly/releases) page and install it on your Android device (Android 8.0 / API 26 or higher).
-
-## Versioning
-
-Clearly follows strict Semantic Versioning with a monotonic `versionCode` managed in `version.properties`. See [VERSIONING.md](VERSIONING.md) for the full beta and stable release rules.
+---
 
 ## Build & Test
 
-Requires JDK 17 and Android SDK (compileSdk 36, targetSdk 35, minSdk 26).
+Requires **JDK 17** and **Android SDK** (`compileSdk 36`, `targetSdk 35`, `minSdk 26`).
 
 ```bash
 # Run unit tests
@@ -65,4 +125,6 @@ Requires JDK 17 and Android SDK (compileSdk 36, targetSdk 35, minSdk 26).
 ./gradlew assembleDebug
 ```
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+Debug APK output: `app/build/outputs/apk/debug/app-debug.apk`.
+
+For release & versioning rules, see [VERSIONING.md](VERSIONING.md).

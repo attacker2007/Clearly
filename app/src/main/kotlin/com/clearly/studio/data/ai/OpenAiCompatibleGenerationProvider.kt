@@ -111,19 +111,9 @@ class OpenAiCompatibleGenerationProvider(
     }
 
     internal fun buildPrompt(request: GenerationRequest): String {
-        val lengthGuidance = when (request.language) {
-            ReadingLanguage.ENGLISH ->
-                "${request.length.approxWordsEn.first} to ${request.length.approxWordsEn.last} English words"
-            ReadingLanguage.JAPANESE ->
-                "${request.length.approxCharsJa.first} to ${request.length.approxCharsJa.last} Japanese characters"
-        }
-
-        val languageInstruction = when (request.language) {
-            ReadingLanguage.ENGLISH ->
-                "Write in natural, idiomatic English calibrated to ${request.proficiencyLevel.displayLabel} vocabulary, grammar, and sentence complexity."
-            ReadingLanguage.JAPANESE ->
-                "Write in natural Japanese calibrated to ${request.proficiencyLevel.displayLabel} vocabulary, kanji density, and grammar complexity. Do not include romaji or English translations inside the passage."
-        }
+        val pack = com.clearly.studio.domain.language.LanguageRegistry.getReadingPack(request.language)
+        val lengthGuidance = pack.lengthGuidance(request.length)
+        val languageInstruction = pack.promptInstruction(request.proficiencyLevel)
 
         return """
             Create a single, informative, well-structured reading passage on the subject: "${request.topic}".
@@ -131,6 +121,7 @@ class OpenAiCompatibleGenerationProvider(
             Target length: $lengthGuidance.
             Requirements:
             - Prioritize factual accuracy and explain technical terminology clearly for the target level.
+            - Always write actual UTF-8 characters directly; never emit \uXXXX Unicode escape sequences.
             - Use clear paragraph breaks separated by blank lines (\n\n).
             - Avoid generic filler or meta commentary.
             - Return ONLY a JSON object with fields "title" and "content".
@@ -156,17 +147,18 @@ class OpenAiCompatibleGenerationProvider(
 
         val parsedObj = runCatching { json.parseToJsonElement(cleanedText) }.getOrNull() as? JsonObject
         if (parsedObj != null) {
-            val title = parsedObj["title"]?.jsonPrimitive?.contentOrNull?.trim()
-            val content = parsedObj["content"]?.jsonPrimitive?.contentOrNull?.trim()
+            val title = parsedObj["title"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
+            val content = parsedObj["content"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
             if (!title.isNullOrBlank() && !content.isNullOrBlank()) {
                 return GenerationResult.Success(GeneratedPassagePayload(title, content))
             }
         }
 
-        if (cleanedText.length > 40) {
-            val lines = cleanedText.lines().filter { it.isNotBlank() }
+        val decodedFallback = TextSanitizer.sanitizeGeneratedText(cleanedText)
+        if (decodedFallback.length > 40) {
+            val lines = decodedFallback.lines().filter { it.isNotBlank() }
             val title = lines.firstOrNull()?.take(80) ?: fallbackTopic
-            val content = if (lines.size > 1) lines.drop(1).joinToString("\n\n") else cleanedText
+            val content = if (lines.size > 1) lines.drop(1).joinToString("\n\n") else decodedFallback
             return GenerationResult.Success(GeneratedPassagePayload(title, content))
         }
 

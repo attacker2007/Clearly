@@ -7,7 +7,9 @@ import com.clearly.studio.domain.model.DictionaryLookupResult
 import com.clearly.studio.domain.model.DictionarySense
 import com.clearly.studio.domain.model.DictionarySource
 import com.clearly.studio.domain.model.ReadingLanguage
+import com.clearly.studio.domain.model.TranslationResult
 import com.clearly.studio.domain.provider.DictionaryProvider
+import com.clearly.studio.domain.provider.TranslationProvider
 import com.clearly.studio.domain.repository.DictionaryRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -31,11 +33,16 @@ class FreeDictionaryApiProvider(
     private val httpClient: OkHttpClient,
     private val json: Json
 ) : DictionaryProvider {
+    override val id: String = PROVIDER_ID
+    override val displayName: String = "Free Dictionary (EN)"
     override val isOnline: Boolean = true
+    override val supportedLanguages: Set<ReadingLanguage> = setOf(ReadingLanguage.ENGLISH)
 
-    override fun supports(language: ReadingLanguage): Boolean = language == ReadingLanguage.ENGLISH
-
-    override suspend fun lookup(word: String, language: ReadingLanguage): DictionaryEntry? =
+    override suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        contextSnippet: String?
+    ): DictionaryEntry? =
         withContext(Dispatchers.IO) {
             val encoded = URLEncoder.encode(word.trim().lowercase(), StandardCharsets.UTF_8.name())
             val request = Request.Builder()
@@ -107,8 +114,14 @@ class FreeDictionaryApiProvider(
             language = ReadingLanguage.ENGLISH,
             phonetic = phonetic,
             senses = senses,
-            source = DictionarySource.ONLINE_FREE_DICTIONARY
+            source = DictionarySource.ONLINE_FREE_DICTIONARY,
+            providerId = id,
+            providerName = displayName
         )
+    }
+
+    companion object {
+        const val PROVIDER_ID = "free_dictionary"
     }
 }
 
@@ -116,11 +129,16 @@ class JishoDictionaryApiProvider(
     private val httpClient: OkHttpClient,
     private val json: Json
 ) : DictionaryProvider {
+    override val id: String = PROVIDER_ID
+    override val displayName: String = "Jisho (JA → EN)"
     override val isOnline: Boolean = true
+    override val supportedLanguages: Set<ReadingLanguage> = setOf(ReadingLanguage.JAPANESE)
 
-    override fun supports(language: ReadingLanguage): Boolean = language == ReadingLanguage.JAPANESE
-
-    override suspend fun lookup(word: String, language: ReadingLanguage): DictionaryEntry? =
+    override suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        contextSnippet: String?
+    ): DictionaryEntry? =
         withContext(Dispatchers.IO) {
             val encoded = URLEncoder.encode(word.trim(), StandardCharsets.UTF_8.name())
             val request = Request.Builder()
@@ -192,8 +210,158 @@ class JishoDictionaryApiProvider(
             readingKana = reading,
             kanjiInfo = kanjiNotes,
             senses = senses,
-            source = DictionarySource.ONLINE_JISHO
+            source = DictionarySource.ONLINE_JISHO,
+            providerId = id,
+            providerName = displayName
         )
+    }
+
+    companion object {
+        const val PROVIDER_ID = "jisho"
+    }
+}
+
+/**
+ * Multi-language online dictionary backed by Wiktionary REST API.
+ * Supports English, Japanese, Spanish, French, and future ReadingLanguages.
+ */
+class WiktionaryDictionaryApiProvider(
+    private val httpClient: OkHttpClient,
+    private val json: Json
+) : DictionaryProvider {
+    override val id: String = PROVIDER_ID
+    override val displayName: String = "Wiktionary (Multi-language)"
+    override val isOnline: Boolean = true
+    override val supportedLanguages: Set<ReadingLanguage> = ReadingLanguage.entries.toSet()
+
+    private val htmlTagRegex = Regex("<[^>]+>")
+
+    override suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        contextSnippet: String?
+    ): DictionaryEntry? = withContext(Dispatchers.IO) {
+        val cleaned = word.trim()
+        val encoded = URLEncoder.encode(cleaned, StandardCharsets.UTF_8.name()).replace("+", "%20")
+        val request = Request.Builder()
+            .url("https://en.wiktionary.org/api/rest_v1/page/definition/$encoded")
+            .header("Accept", "application/json")
+            .header("User-Agent", "ClearlyStudio/0.2 (Android)")
+            .build()
+
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            val body = response.body?.string() ?: return@withContext null
+            parseResponse(cleaned, language, body)
+        }
+    }
+
+    internal fun parseResponse(
+        query: String,
+        language: ReadingLanguage,
+        rawJson: String
+    ): DictionaryEntry? {
+        val root = runCatching { json.parseToJsonElement(rawJson) }.getOrNull() as? JsonObject ?: return null
+        val langEntries = root[language.code]?.jsonArray
+            ?: root["en"]?.jsonArray
+            ?: return null
+
+        val senses = mutableListOf<DictionarySense>()
+        for (entryEl in langEntries.take(3)) {
+            val entryObj = entryEl as? JsonObject ?: continue
+            val pos = entryObj["partOfSpeech"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val defs = entryObj["definitions"]?.jsonArray ?: continue
+            for (defEl in defs.take(2)) {
+                val defObj = defEl as? JsonObject ?: continue
+                val rawDef = defObj["definition"]?.jsonPrimitive?.contentOrNull ?: continue
+                val cleanDef = rawDef.replace(htmlTagRegex, "").replace("&nbsp;", " ").trim()
+                if (cleanDef.isBlank()) continue
+                val example = defObj["examples"]?.jsonArray
+                    ?.firstOrNull()?.jsonPrimitive?.contentOrNull
+                    ?.replace(htmlTagRegex, "")
+                    ?.trim()
+                senses.add(
+                    DictionarySense(
+                        partOfSpeech = pos,
+                        definition = cleanDef,
+                        example = example
+                    )
+                )
+            }
+        }
+
+        if (senses.isEmpty()) return null
+        return DictionaryEntry(
+            query = query,
+            headword = query,
+            language = language,
+            senses = senses,
+            source = DictionarySource.ONLINE_WIKTIONARY,
+            providerId = id,
+            providerName = displayName
+        )
+    }
+
+    companion object {
+        const val PROVIDER_ID = "wiktionary"
+    }
+}
+
+/**
+ * Cross-language translation provider using MyMemory public translation API.
+ * Translates words or phrases from any reading language to the user's main language.
+ */
+class MyMemoryTranslationProvider(
+    private val httpClient: OkHttpClient,
+    private val json: Json
+) : TranslationProvider {
+    override val id: String = PROVIDER_ID
+    override val displayName: String = "MyMemory Translate"
+
+    override suspend fun translate(
+        text: String,
+        sourceLanguage: ReadingLanguage,
+        targetLanguage: ReadingLanguage
+    ): TranslationResult? = withContext(Dispatchers.IO) {
+        if (sourceLanguage == targetLanguage || text.isBlank()) return@withContext null
+        val encoded = URLEncoder.encode(text.trim(), StandardCharsets.UTF_8.name())
+        val langPair = "${sourceLanguage.code}|${targetLanguage.code}"
+        val request = Request.Builder()
+            .url("https://api.mymemory.translated.net/get?q=$encoded&langpair=$langPair")
+            .header("Accept", "application/json")
+            .build()
+
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            val body = response.body?.string() ?: return@withContext null
+            parseResponse(text.trim(), sourceLanguage, targetLanguage, body)
+        }
+    }
+
+    internal fun parseResponse(
+        sourceText: String,
+        sourceLanguage: ReadingLanguage,
+        targetLanguage: ReadingLanguage,
+        rawJson: String
+    ): TranslationResult? {
+        val root = runCatching { json.parseToJsonElement(rawJson) }.getOrNull() as? JsonObject ?: return null
+        val translated = root["responseData"]?.jsonObject
+            ?.get("translatedText")?.jsonPrimitive?.contentOrNull
+            ?.trim()
+            ?.takeIf { it.isNotBlank() && !it.equals(sourceText, ignoreCase = true) }
+            ?: return null
+
+        return TranslationResult(
+            sourceText = sourceText,
+            translatedText = translated,
+            sourceLanguage = sourceLanguage,
+            targetLanguage = targetLanguage,
+            providerName = displayName
+        )
+    }
+
+    companion object {
+        const val PROVIDER_ID = "mymemory_translate"
     }
 }
 
@@ -201,58 +369,155 @@ class CompositeDictionaryRepository(
     private val cacheDao: DictionaryCacheDao,
     private val offlineProviders: List<DictionaryProvider>,
     private val onlineProviders: List<DictionaryProvider>,
-    private val json: Json
+    private val json: Json,
+    private val translationProvider: TranslationProvider? = null
 ) : DictionaryRepository {
+
+    override fun availableProviders(): List<DictionaryProvider> =
+        (offlineProviders + onlineProviders).distinctBy { it.id }
 
     override suspend fun lookup(
         word: String,
         language: ReadingLanguage,
-        allowOnline: Boolean
+        allowOnline: Boolean,
+        contextSnippet: String?,
+        enabledProviderIds: Set<String>,
+        defaultProviderId: String?,
+        targetLanguage: ReadingLanguage?
     ): DictionaryLookupResult {
         val cleaned = word.trim()
         if (cleaned.isEmpty()) {
             return DictionaryLookupResult.NotFound(query = "", searchedOnline = false)
         }
-        val normalized = if (language == ReadingLanguage.ENGLISH) cleaned.lowercase() else cleaned
+        val normalized = if (language == ReadingLanguage.JAPANESE) cleaned else cleaned.lowercase()
 
-        // 1. Check local Room cache first (instant offline)
-        cacheDao.find(normalized, language.code)?.let { cached ->
-            return DictionaryLookupResult.Found(cached.toDomain(json))
-        }
+        val allOffline = filterAndOrder(offlineProviders, language, enabledProviderIds, defaultProviderId)
+        val allOnline = filterAndOrder(onlineProviders, language, enabledProviderIds, defaultProviderId)
 
-        // 2. Check bundled offline starter providers
-        for (provider in offlineProviders) {
-            if (!provider.supports(language)) continue
-            val hit = runCatching { provider.lookup(cleaned, language) }.getOrNull()
-            if (hit != null) {
-                cacheEntry(normalized, hit)
-                return DictionaryLookupResult.Found(hit)
+        val collected = mutableListOf<DictionaryEntry>()
+        val seenProviderIds = mutableSetOf<String>()
+
+        // 1. Check context-aware abbreviation providers first (since ranking depends on current passage context)
+        val contextSensitiveProviders = allOffline.filter { it.id == ContextAwareAbbreviationProvider.PROVIDER_ID }
+        val staticOfflineProviders = allOffline.filterNot { it.id == ContextAwareAbbreviationProvider.PROVIDER_ID }
+
+        for (provider in contextSensitiveProviders) {
+            val hit = runCatching { provider.lookup(cleaned, language, contextSnippet) }.getOrNull()
+            if (hit != null && seenProviderIds.add(hit.providerId)) {
+                collected.add(hit)
             }
         }
 
-        // 3. Fallback to online providers if enabled
+        // 2. Check local Room cache (instant offline reuse)
+        val cachedEntity = cacheDao.find(normalized, language.code)
+        if (cachedEntity != null) {
+            val cachedEntry = cachedEntity.toDomain(json)
+            if (seenProviderIds.add(cachedEntry.providerId)) {
+                collected.add(cachedEntry)
+            }
+        } else {
+            // 3. Check bundled static offline starter providers when not cached yet
+            for (provider in staticOfflineProviders) {
+                val hit = runCatching { provider.lookup(cleaned, language, contextSnippet) }.getOrNull()
+                if (hit != null && seenProviderIds.add(hit.providerId)) {
+                    collected.add(hit)
+                }
+            }
+        }
+
+        // If we got an instant offline/cache hit and online isn't enabled (or no additional online providers requested), return fast
+        var hadNetworkError = false
+        var searchedOnline = false
+        if (allowOnline && allOnline.isNotEmpty()) {
+            // Query enabled online providers (if default is online or multiple dictionaries are enabled)
+            val shouldQueryOnline = collected.isEmpty() ||
+                (defaultProviderId != null && allOnline.any { it.id == defaultProviderId }) ||
+                allOnline.count { it.id in enabledProviderIds } > 1 ||
+                (cachedEntity == null)
+
+            if (shouldQueryOnline) {
+                searchedOnline = true
+                for (provider in allOnline) {
+                    try {
+                        val hit = provider.lookup(cleaned, language, contextSnippet)
+                        if (hit != null && seenProviderIds.add(hit.providerId)) {
+                            collected.add(hit)
+                        }
+                    } catch (_: IOException) {
+                        hadNetworkError = true
+                    } catch (_: Exception) {
+                        hadNetworkError = true
+                    }
+                }
+            }
+        }
+
+        // Cross-language translation when reading in a language different from the user's main language
+        val translation = if (
+            allowOnline &&
+            translationProvider != null &&
+            targetLanguage != null &&
+            targetLanguage != language
+        ) {
+            runCatching {
+                translationProvider?.translate(cleaned, language, targetLanguage)
+            }.getOrNull()
+        } else {
+            null
+        }
+
+        if (collected.isNotEmpty()) {
+            // Prioritize default dictionary first, then keep natural order
+            val ordered = if (!defaultProviderId.isNullOrBlank()) {
+                val primary = collected.filter { it.providerId == defaultProviderId }
+                val rest = collected.filterNot { it.providerId == defaultProviderId }
+                primary + rest
+            } else {
+                collected
+            }
+
+            val primaryEntry = ordered.first()
+            if (primaryEntry.source != DictionarySource.OFFLINE_CACHE &&
+                primaryEntry.source != DictionarySource.OFFLINE_ABBREVIATIONS
+            ) {
+                cacheEntry(normalized, primaryEntry)
+            }
+
+            return DictionaryLookupResult.Found(
+                entry = primaryEntry,
+                additionalEntries = ordered.drop(1),
+                translation = translation
+            )
+        }
+
+        // If no dictionary entry was found, but translation succeeded, surface it as a Found entry
+        if (translation != null) {
+            val transEntry = DictionaryEntry(
+                query = cleaned,
+                headword = cleaned,
+                language = language,
+                senses = listOf(
+                    DictionarySense(
+                        partOfSpeech = "translation · ${language.code.uppercase()} → ${targetLanguage!!.code.uppercase()}",
+                        definition = translation.translatedText
+                    )
+                ),
+                source = DictionarySource.ONLINE_TRANSLATION,
+                providerId = translationProvider!!.id,
+                providerName = translation.providerName
+            )
+            return DictionaryLookupResult.Found(
+                entry = transEntry,
+                translation = translation
+            )
+        }
+
         if (!allowOnline) {
             return DictionaryLookupResult.NotFound(
                 query = cleaned,
                 searchedOnline = false,
                 offlineNote = "Offline mode: word not in local cache or starter lexicon."
             )
-        }
-
-        var hadNetworkError = false
-        for (provider in onlineProviders) {
-            if (!provider.supports(language)) continue
-            try {
-                val hit = provider.lookup(cleaned, language)
-                if (hit != null) {
-                    cacheEntry(normalized, hit)
-                    return DictionaryLookupResult.Found(hit)
-                }
-            } catch (_: IOException) {
-                hadNetworkError = true
-            } catch (_: Exception) {
-                hadNetworkError = true
-            }
         }
 
         return if (hadNetworkError) {
@@ -262,8 +527,28 @@ class CompositeDictionaryRepository(
                 isOffline = true
             )
         } else {
-            DictionaryLookupResult.NotFound(query = cleaned, searchedOnline = true)
+            DictionaryLookupResult.NotFound(
+                query = cleaned,
+                searchedOnline = searchedOnline,
+                translation = translation
+            )
         }
+    }
+
+    private fun filterAndOrder(
+        providers: List<DictionaryProvider>,
+        language: ReadingLanguage,
+        enabledProviderIds: Set<String>,
+        defaultProviderId: String?
+    ): List<DictionaryProvider> {
+        val supported = providers.filter { provider ->
+            provider.supports(language) &&
+                (enabledProviderIds.isEmpty() || provider.id in enabledProviderIds)
+        }
+        if (defaultProviderId.isNullOrBlank()) return supported
+        val defaultFirst = supported.filter { it.id == defaultProviderId }
+        val others = supported.filterNot { it.id == defaultProviderId }
+        return defaultFirst + others
     }
 
     override fun observeRecentLookups(limit: Int): Flow<List<DictionaryEntry>> =
@@ -302,6 +587,8 @@ class CompositeDictionaryRepository(
             kanjiInfo = kanjiInfo,
             senses = senses,
             source = DictionarySource.OFFLINE_CACHE,
+            providerId = "offline_cache",
+            providerName = "Offline Cache",
             lookedUpAtMs = lookedUpAtMs
         )
     }

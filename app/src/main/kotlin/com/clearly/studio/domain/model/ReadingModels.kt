@@ -1,8 +1,15 @@
 package com.clearly.studio.domain.model
 
-enum class ReadingLanguage(val code: String, val nativeName: String) {
-    ENGLISH("en", "English"),
-    JAPANESE("ja", "日本語");
+enum class ReadingLanguage(
+    val code: String,
+    val nativeName: String,
+    val englishName: String,
+    val isRtl: Boolean = false
+) {
+    ENGLISH("en", "English", "English"),
+    JAPANESE("ja", "日本語", "Japanese"),
+    SPANISH("es", "Español", "Spanish"),
+    FRENCH("fr", "Français", "French");
 
     companion object {
         fun fromCode(code: String): ReadingLanguage =
@@ -37,7 +44,23 @@ enum class ProficiencyLevel(
     JLPT_N4("jlpt_n4", ReadingLanguage.JAPANESE, "JLPT N4", "JLPT"),
     JLPT_N3("jlpt_n3", ReadingLanguage.JAPANESE, "JLPT N3", "JLPT"),
     JLPT_N2("jlpt_n2", ReadingLanguage.JAPANESE, "JLPT N2", "JLPT"),
-    JLPT_N1("jlpt_n1", ReadingLanguage.JAPANESE, "JLPT N1", "JLPT");
+    JLPT_N1("jlpt_n1", ReadingLanguage.JAPANESE, "JLPT N1", "JLPT"),
+
+    // Spanish - CEFR / DELE
+    ES_A1("es_a1", ReadingLanguage.SPANISH, "CEFR A1", "CEFR"),
+    ES_A2("es_a2", ReadingLanguage.SPANISH, "CEFR A2", "CEFR"),
+    ES_B1("es_b1", ReadingLanguage.SPANISH, "CEFR B1", "CEFR"),
+    ES_B2("es_b2", ReadingLanguage.SPANISH, "CEFR B2", "CEFR"),
+    ES_C1("es_c1", ReadingLanguage.SPANISH, "CEFR C1", "CEFR"),
+    ES_C2("es_c2", ReadingLanguage.SPANISH, "CEFR C2", "CEFR"),
+
+    // French - CEFR / DELF-DALF
+    FR_A1("fr_a1", ReadingLanguage.FRENCH, "CEFR A1", "CEFR"),
+    FR_A2("fr_a2", ReadingLanguage.FRENCH, "CEFR A2", "CEFR"),
+    FR_B1("fr_b1", ReadingLanguage.FRENCH, "CEFR B1", "CEFR"),
+    FR_B2("fr_b2", ReadingLanguage.FRENCH, "CEFR B2", "CEFR"),
+    FR_C1("fr_c1", ReadingLanguage.FRENCH, "CEFR C1", "CEFR"),
+    FR_C2("fr_c2", ReadingLanguage.FRENCH, "CEFR C2", "CEFR");
 
     companion object {
         fun forLanguage(language: ReadingLanguage): List<ProficiencyLevel> =
@@ -47,6 +70,8 @@ enum class ProficiencyLevel(
             when (language) {
                 ReadingLanguage.ENGLISH -> IELTS_7
                 ReadingLanguage.JAPANESE -> JLPT_N3
+                ReadingLanguage.SPANISH -> ES_B1
+                ReadingLanguage.FRENCH -> FR_B1
             }
 
         fun fromId(id: String): ProficiencyLevel =

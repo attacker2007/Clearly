@@ -43,15 +43,37 @@ data class AiProviderConfig(
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themePaletteId: String = "studio",
+    val uiLanguageTag: String = "system",
     val defaultLanguage: ReadingLanguage = ReadingLanguage.ENGLISH,
+    val mainLanguage: ReadingLanguage = ReadingLanguage.ENGLISH,
     val defaultEnglishLevel: ProficiencyLevel = ProficiencyLevel.IELTS_7,
     val defaultJapaneseLevel: ProficiencyLevel = ProficiencyLevel.JLPT_N3,
     val videoQuality: VideoQualityPreset = VideoQualityPreset.STANDARD,
     val readerFontSizeSp: Float = 18f,
     val readerLineHeightMultiplier: Float = 1.6f,
     val enableOnlineDictionaryFallback: Boolean = true,
+    val enabledDictionaryIds: Set<String> = DEFAULT_ENABLED_DICTIONARIES,
+    val defaultDictionaryId: String = DEFAULT_DICTIONARY_ID,
     val aiConfig: AiProviderConfig = AiProviderConfig()
-)
+) {
+    fun defaultProficiencyFor(language: ReadingLanguage): ProficiencyLevel = when (language) {
+        ReadingLanguage.ENGLISH -> defaultEnglishLevel
+        ReadingLanguage.JAPANESE -> defaultJapaneseLevel
+        else -> ProficiencyLevel.defaultFor(language)
+    }
+
+    companion object {
+        const val DEFAULT_DICTIONARY_ID = "free_dictionary"
+        val DEFAULT_ENABLED_DICTIONARIES: Set<String> = setOf(
+            "offline_starter",
+            "abbreviations_context",
+            "free_dictionary",
+            "jisho",
+            "wiktionary"
+        )
+    }
+}
 
 data class StorageSummary(
     val audioCount: Int = 0,

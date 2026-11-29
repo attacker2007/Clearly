@@ -183,8 +183,20 @@
     <string name="dictionary_saved_vocab">単語帳に保存済み</string>
     <string name="dictionary_source_cache">オフラインキャッシュ</string>
     <string name="dictionary_source_starter">基本オフライン辞書</string>
+    <string name="dictionary_source_abbreviations">文脈略語辞書</string>
     <string name="dictionary_source_online_en">オンライン · Free Dictionary</string>
     <string name="dictionary_source_online_ja">オンライン · Jisho</string>
+    <string name="dictionary_source_wiktionary">オンライン · Wiktionary</string>
+    <string name="dictionary_source_translation">翻訳</string>
+    <string name="dictionary_source_plugin">プラグイン</string>
+    <string name="dictionary_translation_label">翻訳 (%1$s)</string>
+
+    <!-- Japanese Script Display Modes -->
+    <string name="reader_ja_mode_furigana">ふりがな</string>
+    <string name="reader_ja_mode_kanji">漢字</string>
+    <string name="reader_ja_mode_hiragana">ひらがな</string>
+    <string name="reader_ja_mode_katakana">カタカナ</string>
+    <string name="reader_ja_mode_romaji">ローマ字</string>
 
     <!-- Vocabulary -->
     <string name="vocab_title">単語帳</string>
@@ -203,12 +215,20 @@
     <string name="settings_theme_system">システム</string>
     <string name="settings_theme_light">ライト</string>
     <string name="settings_theme_dark">ダーク</string>
+    <string name="settings_theme_palette">カラーパレット</string>
+    <string name="settings_ui_language">表示言語</string>
 
-    <string name="settings_section_reading">リーディング初期設定</string>
-    <string name="settings_default_language">既定の言語</string>
+    <string name="settings_section_reading">リーディングと辞書</string>
+    <string name="settings_default_language">既定の読解言語</string>
+    <string name="settings_main_language">メイン言語（翻訳先）</string>
+    <string name="settings_main_language_desc">他の言語の単語をメイン言語へ翻訳して表示します。</string>
     <string name="settings_default_level">既定の難易度</string>
-    <string name="settings_online_dictionary">オンライン辞書フォールバック</string>
-    <string name="settings_online_dictionary_desc">ローカルキャッシュに無い語句をオンライン辞書で検索し、結果を端末に保存します。</string>
+    <string name="settings_online_dictionary">オンライン辞書と翻訳</string>
+    <string name="settings_online_dictionary_desc">有効なオンライン辞書と翻訳を利用します。結果は端末にキャッシュされます。</string>
+    <string name="settings_dictionaries_active">有効な辞書</string>
+    <string name="settings_dictionaries_active_desc">複数の辞書を同時に有効化して比較できます。</string>
+    <string name="settings_dictionary_default">既定の辞書</string>
+    <string name="settings_section_plugins">プラグインと拡張機能</string>
 
     <string name="settings_section_recording">録音・録画</string>
     <string name="settings_video_quality">動画画質</string>

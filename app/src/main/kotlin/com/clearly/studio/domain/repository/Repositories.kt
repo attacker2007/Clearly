@@ -49,7 +49,17 @@ interface VocabularyRepository {
 }
 
 interface DictionaryRepository {
-    suspend fun lookup(word: String, language: ReadingLanguage, allowOnline: Boolean): DictionaryLookupResult
+    suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        allowOnline: Boolean,
+        contextSnippet: String? = null,
+        enabledProviderIds: Set<String> = emptySet(),
+        defaultProviderId: String? = null,
+        targetLanguage: ReadingLanguage? = null
+    ): DictionaryLookupResult
+
+    fun availableProviders(): List<com.clearly.studio.domain.provider.DictionaryProvider> = emptyList()
     fun observeRecentLookups(limit: Int = 30): Flow<List<DictionaryEntry>>
     suspend fun clearCache()
 }
@@ -57,12 +67,17 @@ interface DictionaryRepository {
 interface SettingsRepository {
     val settings: Flow<AppSettings>
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setThemePaletteId(paletteId: String)
+    suspend fun setUiLanguageTag(tag: String)
     suspend fun setDefaultLanguage(language: ReadingLanguage)
+    suspend fun setMainLanguage(language: ReadingLanguage)
     suspend fun setDefaultProficiency(level: ProficiencyLevel)
     suspend fun setVideoQuality(quality: VideoQualityPreset)
     suspend fun setReaderFontSize(sizeSp: Float)
     suspend fun setReaderLineHeight(multiplier: Float)
     suspend fun setOnlineDictionaryFallback(enabled: Boolean)
+    suspend fun setEnabledDictionaryIds(ids: Set<String>)
+    suspend fun setDefaultDictionaryId(id: String)
     suspend fun updateAiConfig(config: AiProviderConfig)
     suspend fun getStorageSummary(): StorageSummary
 }

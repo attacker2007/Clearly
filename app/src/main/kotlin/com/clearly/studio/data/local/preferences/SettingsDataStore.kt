@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.clearly.studio.domain.model.AiProviderConfig
 import com.clearly.studio.domain.model.AppSettings
@@ -26,13 +27,18 @@ class SettingsDataStore(context: Context) {
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val THEME_PALETTE_ID = stringPreferencesKey("theme_palette_id")
+        val UI_LANGUAGE_TAG = stringPreferencesKey("ui_language_tag")
         val DEFAULT_LANGUAGE = stringPreferencesKey("default_language")
+        val MAIN_LANGUAGE = stringPreferencesKey("main_language")
         val DEFAULT_EN_LEVEL = stringPreferencesKey("default_en_level")
         val DEFAULT_JA_LEVEL = stringPreferencesKey("default_ja_level")
         val VIDEO_QUALITY = stringPreferencesKey("video_quality")
         val READER_FONT_SIZE = floatPreferencesKey("reader_font_size")
         val READER_LINE_HEIGHT = floatPreferencesKey("reader_line_height")
         val ONLINE_DICTIONARY = booleanPreferencesKey("online_dictionary_fallback")
+        val ENABLED_DICTIONARIES = stringSetPreferencesKey("enabled_dictionary_ids")
+        val DEFAULT_DICTIONARY = stringPreferencesKey("default_dictionary_id")
         val AI_PROVIDER_TYPE = stringPreferencesKey("ai_provider_type")
         val AI_API_KEY = stringPreferencesKey("ai_api_key")
         val AI_MODEL_NAME = stringPreferencesKey("ai_model_name")
@@ -47,7 +53,12 @@ class SettingsDataStore(context: Context) {
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
+            themePaletteId = prefs[Keys.THEME_PALETTE_ID]?.takeIf { it.isNotBlank() } ?: "studio",
+            uiLanguageTag = prefs[Keys.UI_LANGUAGE_TAG]?.takeIf { it.isNotBlank() } ?: "system",
             defaultLanguage = prefs[Keys.DEFAULT_LANGUAGE]
+                ?.let { ReadingLanguage.fromCode(it) }
+                ?: ReadingLanguage.ENGLISH,
+            mainLanguage = prefs[Keys.MAIN_LANGUAGE]
                 ?.let { ReadingLanguage.fromCode(it) }
                 ?: ReadingLanguage.ENGLISH,
             defaultEnglishLevel = prefs[Keys.DEFAULT_EN_LEVEL]
@@ -64,6 +75,12 @@ class SettingsDataStore(context: Context) {
             readerFontSizeSp = (prefs[Keys.READER_FONT_SIZE] ?: 18f).coerceIn(14f, 30f),
             readerLineHeightMultiplier = (prefs[Keys.READER_LINE_HEIGHT] ?: 1.6f).coerceIn(1.25f, 2.2f),
             enableOnlineDictionaryFallback = prefs[Keys.ONLINE_DICTIONARY] ?: true,
+            enabledDictionaryIds = prefs[Keys.ENABLED_DICTIONARIES]
+                ?.takeIf { it.isNotEmpty() }
+                ?: AppSettings.DEFAULT_ENABLED_DICTIONARIES,
+            defaultDictionaryId = prefs[Keys.DEFAULT_DICTIONARY]
+                ?.takeIf { it.isNotBlank() }
+                ?: AppSettings.DEFAULT_DICTIONARY_ID,
             aiConfig = AiProviderConfig(
                 providerType = prefs[Keys.AI_PROVIDER_TYPE]
                     ?.let { runCatching { com.clearly.studio.domain.model.AiProviderType.valueOf(it) }.getOrNull() }
@@ -85,8 +102,20 @@ class SettingsDataStore(context: Context) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
+    suspend fun setThemePaletteId(paletteId: String) {
+        dataStore.edit { it[Keys.THEME_PALETTE_ID] = paletteId }
+    }
+
+    suspend fun setUiLanguageTag(tag: String) {
+        dataStore.edit { it[Keys.UI_LANGUAGE_TAG] = tag }
+    }
+
     suspend fun setDefaultLanguage(language: ReadingLanguage) {
         dataStore.edit { it[Keys.DEFAULT_LANGUAGE] = language.code }
+    }
+
+    suspend fun setMainLanguage(language: ReadingLanguage) {
+        dataStore.edit { it[Keys.MAIN_LANGUAGE] = language.code }
     }
 
     suspend fun setDefaultProficiency(level: ProficiencyLevel) {
@@ -94,6 +123,7 @@ class SettingsDataStore(context: Context) {
             when (level.language) {
                 ReadingLanguage.ENGLISH -> it[Keys.DEFAULT_EN_LEVEL] = level.id
                 ReadingLanguage.JAPANESE -> it[Keys.DEFAULT_JA_LEVEL] = level.id
+                else -> Unit
             }
         }
     }
@@ -112,6 +142,19 @@ class SettingsDataStore(context: Context) {
 
     suspend fun setOnlineDictionaryFallback(enabled: Boolean) {
         dataStore.edit { it[Keys.ONLINE_DICTIONARY] = enabled }
+    }
+
+    suspend fun setEnabledDictionaryIds(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        dataStore.edit { it[Keys.ENABLED_DICTIONARIES] = ids }
+    }
+
+    suspend fun setDefaultDictionaryId(id: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_DICTIONARY] = id
+            val current = prefs[Keys.ENABLED_DICTIONARIES] ?: AppSettings.DEFAULT_ENABLED_DICTIONARIES
+            prefs[Keys.ENABLED_DICTIONARIES] = current + id
+        }
     }
 
     suspend fun updateAiConfig(config: AiProviderConfig) {

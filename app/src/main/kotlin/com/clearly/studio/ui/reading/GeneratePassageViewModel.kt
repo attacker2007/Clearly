@@ -45,10 +45,7 @@ class GeneratePassageViewModel(
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 _uiState.update { current ->
-                    val defaultLevel = when (current.language) {
-                        ReadingLanguage.ENGLISH -> settings.defaultEnglishLevel
-                        ReadingLanguage.JAPANESE -> settings.defaultJapaneseLevel
-                    }
+                    val defaultLevel = settings.defaultProficiencyFor(current.language)
                     current.copy(
                         isAiConfigured = settings.aiConfig.isConfigured,
                         level = if (current.level.language == current.language) current.level else defaultLevel
@@ -61,10 +58,7 @@ class GeneratePassageViewModel(
     fun selectLanguage(language: ReadingLanguage) {
         viewModelScope.launch {
             val settings = settingsRepository.settings.first()
-            val nextLevel = when (language) {
-                ReadingLanguage.ENGLISH -> settings.defaultEnglishLevel
-                ReadingLanguage.JAPANESE -> settings.defaultJapaneseLevel
-            }
+            val nextLevel = settings.defaultProficiencyFor(language)
             _uiState.update {
                 it.copy(
                     language = language,

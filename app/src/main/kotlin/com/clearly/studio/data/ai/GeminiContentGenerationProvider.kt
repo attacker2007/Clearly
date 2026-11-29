@@ -107,19 +107,9 @@ class GeminiContentGenerationProvider(
     }
 
     internal fun buildPrompt(request: GenerationRequest): String {
-        val lengthGuidance = when (request.language) {
-            ReadingLanguage.ENGLISH ->
-                "${request.length.approxWordsEn.first} to ${request.length.approxWordsEn.last} English words"
-            ReadingLanguage.JAPANESE ->
-                "${request.length.approxCharsJa.first} to ${request.length.approxCharsJa.last} Japanese characters"
-        }
-
-        val languageInstruction = when (request.language) {
-            ReadingLanguage.ENGLISH ->
-                "Write in natural, idiomatic English calibrated to ${request.proficiencyLevel.displayLabel} vocabulary, grammar, and sentence complexity."
-            ReadingLanguage.JAPANESE ->
-                "Write in natural Japanese calibrated to ${request.proficiencyLevel.displayLabel} vocabulary, kanji density, and grammar complexity. Do not include romaji or English translations inside the passage."
-        }
+        val pack = com.clearly.studio.domain.language.LanguageRegistry.getReadingPack(request.language)
+        val lengthGuidance = pack.lengthGuidance(request.length)
+        val languageInstruction = pack.promptInstruction(request.proficiencyLevel)
 
         return """
             You are an expert language educator and technical writer.
@@ -128,6 +118,7 @@ class GeminiContentGenerationProvider(
             Target length: $lengthGuidance.
             Requirements:
             - Prioritize factual accuracy and explain technical concepts clearly for the target proficiency level.
+            - Always write actual UTF-8 characters directly; never emit \uXXXX Unicode escape sequences.
             - Use clear paragraph breaks separated by blank lines (\n\n).
             - Avoid generic filler, bullet-point dumps, or meta commentary.
             - Return ONLY a JSON object with exactly two string fields: "title" and "content".
@@ -139,11 +130,11 @@ class GeminiContentGenerationProvider(
             ?: return GenerationResult.Error(GenerationErrorReason.INVALID_RESPONSE)
 
         // Direct proxy response { "title": "...", "content": "..." }
-        val directTitle = root["title"]?.jsonPrimitive?.contentOrNull
-        val directContent = root["content"]?.jsonPrimitive?.contentOrNull
+        val directTitle = root["title"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
+        val directContent = root["content"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
         if (!directTitle.isNullOrBlank() && !directContent.isNullOrBlank()) {
             return GenerationResult.Success(
-                GeneratedPassagePayload(directTitle.trim(), directContent.trim())
+                GeneratedPassagePayload(directTitle, directContent)
             )
         }
 
@@ -165,18 +156,19 @@ class GeminiContentGenerationProvider(
 
         val parsedObj = runCatching { json.parseToJsonElement(cleanedText) }.getOrNull() as? JsonObject
         if (parsedObj != null) {
-            val title = parsedObj["title"]?.jsonPrimitive?.contentOrNull?.trim()
-            val content = parsedObj["content"]?.jsonPrimitive?.contentOrNull?.trim()
+            val title = parsedObj["title"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
+            val content = parsedObj["content"]?.jsonPrimitive?.contentOrNull?.let(TextSanitizer::sanitizeGeneratedText)
             if (!title.isNullOrBlank() && !content.isNullOrBlank()) {
                 return GenerationResult.Success(GeneratedPassagePayload(title, content))
             }
         }
 
         // Fallback if model returned plain text
-        if (cleanedText.length > 40) {
-            val lines = cleanedText.lines().filter { it.isNotBlank() }
+        val decodedFallback = TextSanitizer.sanitizeGeneratedText(cleanedText)
+        if (decodedFallback.length > 40) {
+            val lines = decodedFallback.lines().filter { it.isNotBlank() }
             val title = lines.firstOrNull()?.take(80) ?: fallbackTopic
-            val content = if (lines.size > 1) lines.drop(1).joinToString("\n\n") else cleanedText
+            val content = if (lines.size > 1) lines.drop(1).joinToString("\n\n") else decodedFallback
             return GenerationResult.Success(GeneratedPassagePayload(title, content))
         }
 

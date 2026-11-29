@@ -54,6 +54,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,10 +96,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
+import com.clearly.studio.data.tokenizer.JapaneseDisplayMode
+import com.clearly.studio.data.tokenizer.JapaneseScriptHelper
+import com.clearly.studio.data.tokenizer.RubySegment
 import com.clearly.studio.domain.model.AudioRecordingState
 import com.clearly.studio.domain.model.DictionaryEntry
 import com.clearly.studio.domain.model.DictionaryLookupResult
 import com.clearly.studio.domain.model.DictionarySource
+import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.RecorderStatus
 import com.clearly.studio.domain.model.Recording
 import com.clearly.studio.domain.model.RecordingType
@@ -419,14 +424,63 @@ fun PassageReaderScreen(
                         thickness = 0.5.dp
                     )
 
-                    state.paragraphs.forEach { tokens ->
-                        TokenizedParagraphText(
-                            tokens = tokens,
-                            fontSizeSp = settings.readerFontSizeSp,
-                            lineHeightMultiplier = settings.readerLineHeightMultiplier,
-                            onWordTap = { word -> viewModel.lookupWordOrPhrase(word) },
-                            onNonWordTap = { showChrome = !showChrome }
-                        )
+                    if (passage.language == ReadingLanguage.JAPANESE) {
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            JapaneseScriptModeChip(
+                                selected = state.japaneseDisplayMode == JapaneseDisplayMode.WITH_FURIGANA,
+                                label = stringResource(R.string.reader_ja_mode_furigana),
+                                onClick = { viewModel.setJapaneseDisplayMode(JapaneseDisplayMode.WITH_FURIGANA) }
+                            )
+                            JapaneseScriptModeChip(
+                                selected = state.japaneseDisplayMode == JapaneseDisplayMode.STANDARD,
+                                label = stringResource(R.string.reader_ja_mode_kanji),
+                                onClick = { viewModel.setJapaneseDisplayMode(JapaneseDisplayMode.STANDARD) }
+                            )
+                            JapaneseScriptModeChip(
+                                selected = state.japaneseDisplayMode == JapaneseDisplayMode.HIRAGANA,
+                                label = stringResource(R.string.reader_ja_mode_hiragana),
+                                onClick = { viewModel.setJapaneseDisplayMode(JapaneseDisplayMode.HIRAGANA) }
+                            )
+                            JapaneseScriptModeChip(
+                                selected = state.japaneseDisplayMode == JapaneseDisplayMode.KATAKANA,
+                                label = stringResource(R.string.reader_ja_mode_katakana),
+                                onClick = { viewModel.setJapaneseDisplayMode(JapaneseDisplayMode.KATAKANA) }
+                            )
+                            JapaneseScriptModeChip(
+                                selected = state.japaneseDisplayMode == JapaneseDisplayMode.ROMAJI,
+                                label = stringResource(R.string.reader_ja_mode_romaji),
+                                onClick = { viewModel.setJapaneseDisplayMode(JapaneseDisplayMode.ROMAJI) }
+                            )
+                        }
+                    }
+
+                    if (passage.language == ReadingLanguage.JAPANESE &&
+                        state.japaneseDisplayMode == JapaneseDisplayMode.WITH_FURIGANA
+                    ) {
+                        state.rubyParagraphs.forEachIndexed { index, segments ->
+                            val paraContext = state.rawParagraphs.getOrNull(index)
+                            RubyParagraphText(
+                                segments = segments,
+                                fontSizeSp = settings.readerFontSizeSp,
+                                onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
+                                onNonWordTap = { showChrome = !showChrome }
+                            )
+                        }
+                    } else {
+                        state.paragraphs.forEachIndexed { index, tokens ->
+                            val paraContext = state.rawParagraphs.getOrNull(index)
+                            TokenizedParagraphText(
+                                tokens = tokens,
+                                fontSizeSp = settings.readerFontSizeSp,
+                                lineHeightMultiplier = settings.readerLineHeightMultiplier,
+                                onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
+                                onNonWordTap = { showChrome = !showChrome }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(64.dp))
@@ -538,8 +592,9 @@ fun PassageReaderScreen(
     if (state.lookup.isVisible) {
         DictionaryBottomSheet(
             lookup = state.lookup,
+            onSelectTab = viewModel::selectDictionaryTab,
             onSaveVocabulary = viewModel::saveCurrentEntryToVocabulary,
-            onLookupRelated = viewModel::lookupWordOrPhrase,
+            onLookupRelated = { word -> viewModel.lookupWordOrPhrase(word) },
             onDismiss = viewModel::dismissLookup
         )
     }
@@ -713,6 +768,62 @@ private fun PassageRecordingsBottomSheet(
 }
 
 @Composable
+private fun JapaneseScriptModeChip(
+    selected: Boolean,
+    label: String,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(text = label, style = MaterialTheme.typography.labelSmall) }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RubyParagraphText(
+    segments: List<RubySegment>,
+    fontSizeSp: Float,
+    onWordTap: (String) -> Unit,
+    onNonWordTap: () -> Unit
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Start,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        segments.forEach { seg ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .clickable(enabled = seg.isLookupEligible) {
+                        if (seg.isLookupEligible) onWordTap(seg.lookupText) else onNonWordTap()
+                    }
+                    .padding(horizontal = if (seg.reading != null) 1.dp else 0.dp)
+            ) {
+                Text(
+                    text = seg.reading.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = (fontSizeSp * 0.52f).coerceIn(9f, 14f).sp,
+                        lineHeight = (fontSizeSp * 0.62f).coerceIn(11f, 16f).sp
+                    ),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = seg.base,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontSize = fontSizeSp.sp,
+                        lineHeight = (fontSizeSp * 1.3f).sp,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun TokenizedParagraphText(
     tokens: List<TextToken>,
     fontSizeSp: Float,
@@ -728,7 +839,7 @@ private fun TokenizedParagraphText(
                 if (token.isLookupEligible) {
                     addStringAnnotation(
                         tag = "WORD",
-                        annotation = token.text.trim(),
+                        annotation = token.lookupWord,
                         start = start,
                         end = length
                     )
@@ -772,6 +883,7 @@ private fun TokenizedParagraphText(
 @Composable
 private fun DictionaryBottomSheet(
     lookup: LookupUiState,
+    onSelectTab: (Int) -> Unit,
     onSaveVocabulary: (DictionaryEntry) -> Unit,
     onLookupRelated: (String) -> Unit,
     onDismiss: () -> Unit
@@ -806,7 +918,57 @@ private fun DictionaryBottomSheet(
                 }
 
                 lookup.result is DictionaryLookupResult.Found -> {
-                    val entry = lookup.result.entry
+                    val allEntries = lookup.result.allEntries
+                    val activeIndex = lookup.selectedEntryIndex.coerceIn(0, (allEntries.size - 1).coerceAtLeast(0))
+                    val entry = allEntries[activeIndex]
+
+                    if (allEntries.size > 1) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            allEntries.forEachIndexed { idx, candidate ->
+                                FilterChip(
+                                    selected = idx == activeIndex,
+                                    onClick = { onSelectTab(idx) },
+                                    label = {
+                                        Text(
+                                            text = candidate.providerName ?: sourceLabel(candidate.source),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    lookup.result.translation?.let { translation ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.dictionary_translation_label,
+                                        translation.targetLanguage.nativeName
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = translation.translatedText,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -819,7 +981,11 @@ private fun DictionaryBottomSheet(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             val subtitle = buildList {
-                                entry.readingKana?.takeIf { it.isNotBlank() && it != entry.headword }?.let { add(it) }
+                                entry.readingKana?.takeIf { it.isNotBlank() && it != entry.headword }?.let { kana ->
+                                    add(kana)
+                                    val romaji = JapaneseScriptHelper.kanaToRomaji(kana).trim()
+                                    if (romaji.isNotBlank()) add(romaji)
+                                }
                                 entry.phonetic?.takeIf { it.isNotBlank() }?.let { add(it) }
                             }.joinToString(" · ")
                             if (subtitle.isNotEmpty()) {
@@ -842,7 +1008,7 @@ private fun DictionaryBottomSheet(
                             shape = MaterialTheme.shapes.small
                         ) {
                             Text(
-                                text = sourceLabel(entry.source),
+                                text = entry.providerName ?: sourceLabel(entry.source),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -959,6 +1125,10 @@ private fun DictionaryBottomSheet(
 private fun sourceLabel(source: DictionarySource): String = when (source) {
     DictionarySource.OFFLINE_CACHE -> stringResource(R.string.dictionary_source_cache)
     DictionarySource.OFFLINE_STARTER -> stringResource(R.string.dictionary_source_starter)
+    DictionarySource.OFFLINE_ABBREVIATIONS -> stringResource(R.string.dictionary_source_abbreviations)
     DictionarySource.ONLINE_FREE_DICTIONARY -> stringResource(R.string.dictionary_source_online_en)
     DictionarySource.ONLINE_JISHO -> stringResource(R.string.dictionary_source_online_ja)
+    DictionarySource.ONLINE_WIKTIONARY -> stringResource(R.string.dictionary_source_wiktionary)
+    DictionarySource.ONLINE_TRANSLATION -> stringResource(R.string.dictionary_source_translation)
+    DictionarySource.PLUGIN -> stringResource(R.string.dictionary_source_plugin)
 }

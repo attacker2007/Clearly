@@ -5,9 +5,12 @@ import com.clearly.studio.data.ai.CompositeContentGenerationProvider
 import com.clearly.studio.data.ai.GeminiContentGenerationProvider
 import com.clearly.studio.data.ai.OpenAiCompatibleGenerationProvider
 import com.clearly.studio.data.dictionary.CompositeDictionaryRepository
+import com.clearly.studio.data.dictionary.ContextAwareAbbreviationProvider
 import com.clearly.studio.data.dictionary.FreeDictionaryApiProvider
 import com.clearly.studio.data.dictionary.JishoDictionaryApiProvider
+import com.clearly.studio.data.dictionary.MyMemoryTranslationProvider
 import com.clearly.studio.data.dictionary.OfflineStarterDictionaryProvider
+import com.clearly.studio.data.dictionary.WiktionaryDictionaryApiProvider
 import com.clearly.studio.data.local.db.ClearlyDatabase
 import com.clearly.studio.data.local.preferences.SettingsDataStore
 import com.clearly.studio.data.repository.ReadingRepositoryImpl
@@ -17,7 +20,11 @@ import com.clearly.studio.data.repository.VocabularyRepositoryImpl
 import com.clearly.studio.data.storage.AndroidMediaStorageManager
 import com.clearly.studio.data.tokenizer.PassageTextTokenizer
 import com.clearly.studio.data.tokenizer.RuleBasedJapaneseTokenizer
+import com.clearly.studio.domain.plugin.ClearlyPlugin
+import com.clearly.studio.domain.plugin.PluginRegistry
 import com.clearly.studio.domain.provider.ContentGenerationProvider
+import com.clearly.studio.domain.provider.DictionaryProvider
+import com.clearly.studio.domain.provider.TranslationProvider
 import com.clearly.studio.domain.repository.DictionaryRepository
 import com.clearly.studio.domain.repository.ReadingRepository
 import com.clearly.studio.domain.repository.RecordingRepository
@@ -42,6 +49,45 @@ class AppContainer(context: Context) {
         .writeTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    val pluginRegistry: PluginRegistry = PluginRegistry().apply {
+        register(
+            object : ClearlyPlugin {
+                override val id = "core.dictionaries"
+                override val name = "Core Dictionaries"
+                override val version = "1.0.0"
+                override val description = "Offline starter lexicon, Free Dictionary (EN), Jisho (JA), and Wiktionary (Multi-language)."
+                override fun dictionaryProviders(): List<DictionaryProvider> = listOf(
+                    OfflineStarterDictionaryProvider(),
+                    FreeDictionaryApiProvider(httpClient, json),
+                    JishoDictionaryApiProvider(httpClient, json),
+                    WiktionaryDictionaryApiProvider(httpClient, json)
+                )
+            }
+        )
+        register(
+            object : ClearlyPlugin {
+                override val id = "core.abbreviations"
+                override val name = "Context Abbreviations"
+                override val version = "1.0.0"
+                override val description = "Context-aware abbreviation and acronym definitions ranked by surrounding text."
+                override fun dictionaryProviders(): List<DictionaryProvider> = listOf(
+                    ContextAwareAbbreviationProvider()
+                )
+            }
+        )
+        register(
+            object : ClearlyPlugin {
+                override val id = "core.translation"
+                override val name = "Cross-Language Translation"
+                override val version = "1.0.0"
+                override val description = "Translates words and phrases from any reading language to your main language."
+                override fun translationProviders(): List<TranslationProvider> = listOf(
+                    MyMemoryTranslationProvider(httpClient, json)
+                )
+            }
+        )
+    }
+
     val database: ClearlyDatabase = ClearlyDatabase.create(appContext)
     val settingsDataStore: SettingsDataStore = SettingsDataStore(appContext)
     val mediaStorageManager: MediaStorageManager = AndroidMediaStorageManager(appContext)
@@ -61,12 +107,10 @@ class AppContainer(context: Context) {
 
     val dictionaryRepository: DictionaryRepository = CompositeDictionaryRepository(
         cacheDao = database.dictionaryCacheDao(),
-        offlineProviders = listOf(OfflineStarterDictionaryProvider()),
-        onlineProviders = listOf(
-            FreeDictionaryApiProvider(httpClient, json),
-            JishoDictionaryApiProvider(httpClient, json)
-        ),
-        json = json
+        offlineProviders = pluginRegistry.offlineDictionaryProviders(),
+        onlineProviders = pluginRegistry.onlineDictionaryProviders(),
+        json = json,
+        translationProvider = pluginRegistry.translationProviders().firstOrNull()
     )
 
     val settingsRepository: SettingsRepository = SettingsRepositoryImpl(

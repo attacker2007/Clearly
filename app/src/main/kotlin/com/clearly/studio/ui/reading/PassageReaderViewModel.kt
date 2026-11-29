@@ -2,9 +2,14 @@ package com.clearly.studio.ui.reading
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.clearly.studio.data.ai.TextSanitizer
+import com.clearly.studio.data.tokenizer.JapaneseDisplayMode
+import com.clearly.studio.data.tokenizer.JapaneseScriptHelper
 import com.clearly.studio.data.tokenizer.PassageTextTokenizer
+import com.clearly.studio.data.tokenizer.RubySegment
 import com.clearly.studio.domain.model.DictionaryEntry
 import com.clearly.studio.domain.model.DictionaryLookupResult
+import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.ReadingPassage
 import com.clearly.studio.domain.model.Recording
 import com.clearly.studio.domain.model.TextToken
@@ -28,12 +33,16 @@ data class LookupUiState(
     val query: String = "",
     val isLoading: Boolean = false,
     val result: DictionaryLookupResult? = null,
+    val selectedEntryIndex: Int = 0,
     val isSavedToVocab: Boolean = false
 )
 
 data class PassageReaderUiState(
     val passage: ReadingPassage? = null,
+    val rawParagraphs: List<String> = emptyList(),
     val paragraphs: List<List<TextToken>> = emptyList(),
+    val rubyParagraphs: List<List<RubySegment>> = emptyList(),
+    val japaneseDisplayMode: JapaneseDisplayMode = JapaneseDisplayMode.WITH_FURIGANA,
     val passageRecordings: List<Recording> = emptyList(),
     val lookup: LookupUiState = LookupUiState()
 )
@@ -68,22 +77,65 @@ class PassageReaderViewModel(
         }
         viewModelScope.launch {
             readingRepository.markOpened(passageId)
-            readingRepository.observePassage(passageId).collect { passage ->
-                val tokenizedParagraphs = if (passage != null) {
-                    passage.content
-                        .split(Regex("\\r?\\n\\s*\\r?\\n"))
-                        .map { para -> textTokenizer.tokenizeParagraph(para.trim(), passage.language) }
-                        .filter { it.isNotEmpty() }
+            readingRepository.observePassage(passageId).collect { rawPassage ->
+                val passage = rawPassage?.let { p ->
+                    p.copy(
+                        title = TextSanitizer.sanitizeGeneratedText(p.title),
+                        content = TextSanitizer.sanitizeGeneratedText(p.content)
+                    )
+                }
+                val mode = _uiState.value.japaneseDisplayMode
+                val rawParagraphs = passage?.content
+                    ?.split(Regex("\\r?\\n\\s*\\r?\\n"))
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    ?: emptyList()
+
+                val rubyParagraphs = if (passage?.language == ReadingLanguage.JAPANESE) {
+                    rawParagraphs.map { JapaneseScriptHelper.parseToRubySegments(it) }
                 } else {
                     emptyList()
                 }
+
+                val tokenizedParagraphs = buildParagraphTokens(passage, rawParagraphs, rubyParagraphs, mode)
                 _uiState.update {
                     it.copy(
                         passage = passage,
-                        paragraphs = tokenizedParagraphs
+                        rawParagraphs = rawParagraphs,
+                        paragraphs = tokenizedParagraphs,
+                        rubyParagraphs = rubyParagraphs
                     )
                 }
             }
+        }
+    }
+
+    fun setJapaneseDisplayMode(mode: JapaneseDisplayMode) {
+        _uiState.update { state ->
+            val updatedParagraphs = buildParagraphTokens(
+                passage = state.passage,
+                rawParagraphs = state.rawParagraphs,
+                rubyParagraphs = state.rubyParagraphs,
+                mode = mode
+            )
+            state.copy(
+                japaneseDisplayMode = mode,
+                paragraphs = updatedParagraphs
+            )
+        }
+    }
+
+    private fun buildParagraphTokens(
+        passage: ReadingPassage?,
+        rawParagraphs: List<String>,
+        rubyParagraphs: List<List<RubySegment>>,
+        mode: JapaneseDisplayMode
+    ): List<List<TextToken>> {
+        if (passage == null) return emptyList()
+        return if (passage.language == ReadingLanguage.JAPANESE) {
+            rubyParagraphs.map { segs -> JapaneseScriptHelper.convertSegmentsToTokens(segs, mode) }
+        } else {
+            rawParagraphs.map { para -> textTokenizer.tokenizeParagraph(para, passage.language) }
         }
     }
 
@@ -113,10 +165,13 @@ class PassageReaderViewModel(
         }
     }
 
-    fun lookupWordOrPhrase(rawQuery: String) {
+    fun lookupWordOrPhrase(rawQuery: String, contextSnippet: String? = null) {
         val passage = _uiState.value.passage ?: return
         val cleaned = rawQuery.trim()
         if (cleaned.isEmpty()) return
+
+        val effectiveContext = contextSnippet
+            ?: "${passage.title} ${passage.topic.orEmpty()} ${passage.content.take(500)}"
 
         _uiState.update {
             it.copy(
@@ -125,14 +180,23 @@ class PassageReaderViewModel(
                     query = cleaned,
                     isLoading = true,
                     result = null,
+                    selectedEntryIndex = 0,
                     isSavedToVocab = false
                 )
             )
         }
 
         viewModelScope.launch {
-            val allowOnline = settingsRepository.settings.first().enableOnlineDictionaryFallback
-            val result = dictionaryRepository.lookup(cleaned, passage.language, allowOnline)
+            val currentSettings = settingsRepository.settings.first()
+            val result = dictionaryRepository.lookup(
+                word = cleaned,
+                language = passage.language,
+                allowOnline = currentSettings.enableOnlineDictionaryFallback,
+                contextSnippet = effectiveContext,
+                enabledProviderIds = currentSettings.enabledDictionaryIds,
+                defaultProviderId = currentSettings.defaultDictionaryId,
+                targetLanguage = currentSettings.mainLanguage
+            )
             val headword = (result as? DictionaryLookupResult.Found)?.entry?.headword ?: cleaned
             val alreadySaved = vocabularyRepository.isWordSaved(headword, passage.language)
 
@@ -143,10 +207,19 @@ class PassageReaderViewModel(
                         query = cleaned,
                         isLoading = false,
                         result = result,
+                        selectedEntryIndex = 0,
                         isSavedToVocab = alreadySaved
                     )
                 )
             }
+        }
+    }
+
+    fun selectDictionaryTab(index: Int) {
+        val found = _uiState.value.lookup.result as? DictionaryLookupResult.Found ?: return
+        val safeIndex = index.coerceIn(0, (found.allEntries.size - 1).coerceAtLeast(0))
+        _uiState.update {
+            it.copy(lookup = it.lookup.copy(selectedEntryIndex = safeIndex))
         }
     }
 

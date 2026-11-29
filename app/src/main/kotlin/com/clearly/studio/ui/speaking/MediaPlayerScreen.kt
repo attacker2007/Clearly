@@ -1,6 +1,7 @@
 package com.clearly.studio.ui.speaking
 
 import android.content.ComponentName
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -77,6 +82,16 @@ fun MediaPlayerScreen(
     }
 
     val recording by viewModel.selectedRecording.collectAsStateWithLifecycle()
+    var navigatingToPassage by remember { mutableStateOf(false) }
+    var stopPlaybackAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val handleExit: () -> Unit = {
+        navigatingToPassage = false
+        stopPlaybackAction?.invoke()
+        onBack()
+    }
+
+    BackHandler(onBack = handleExit)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -90,7 +105,7 @@ fun MediaPlayerScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = handleExit) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back)
@@ -99,7 +114,12 @@ fun MediaPlayerScreen(
                 },
                 actions = {
                     recording?.passageId?.let { linkedPassageId ->
-                        TextButton(onClick = { onOpenPassage(linkedPassageId) }) {
+                        TextButton(
+                            onClick = {
+                                navigatingToPassage = true
+                                onOpenPassage(linkedPassageId)
+                            }
+                        ) {
                             Text(stringResource(R.string.player_view_passage))
                         }
                     }
@@ -127,6 +147,8 @@ fun MediaPlayerScreen(
         } else if (current.type == RecordingType.AUDIO) {
             AudioPlaybackContent(
                 recording = current,
+                preserveSessionOnDispose = { navigatingToPassage },
+                onRegisterStopAction = { stopPlaybackAction = it },
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -134,6 +156,7 @@ fun MediaPlayerScreen(
         } else {
             VideoPlaybackContent(
                 recording = current,
+                onRegisterStopAction = { stopPlaybackAction = it },
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
@@ -145,42 +168,112 @@ fun MediaPlayerScreen(
 @Composable
 private fun AudioPlaybackContent(
     recording: Recording,
+    preserveSessionOnDispose: () -> Boolean,
+    onRegisterStopAction: ((() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(recording.durationMs.coerceAtLeast(1000L)) }
+    var savedPositionMs by rememberSaveable(recording.id) { mutableLongStateOf(0L) }
+    var hasInitialized by rememberSaveable(recording.id) { mutableStateOf(false) }
+    var positionMs by remember(recording.id) { mutableLongStateOf(savedPositionMs) }
+    var durationMs by remember(recording.id) { mutableLongStateOf(recording.durationMs.coerceAtLeast(1000L)) }
+
+    // Pause playback when the app goes to background
+    DisposableEffect(lifecycleOwner, controller) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                controller?.let { ctrl ->
+                    savedPositionMs = ctrl.currentPosition.coerceAtLeast(0L)
+                    if (ctrl.isPlaying) {
+                        ctrl.pause()
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     DisposableEffect(recording.id) {
         val token = SessionToken(context, ComponentName(context, AudioPlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
+        val mediaId = recording.id.toString()
+        var playerListener: Player.Listener? = null
+
         future.addListener({
             runCatching {
                 val ctrl = future.get()
                 controller = ctrl
-                val mediaItem = MediaItem.Builder()
-                    .setUri(recording.contentUri.toUri())
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(recording.name)
-                            .build()
-                    )
-                    .build()
-                ctrl.setMediaItem(mediaItem)
-                ctrl.prepare()
-                ctrl.play()
+                onRegisterStopAction {
+                    savedPositionMs = 0L
+                    ctrl.pause()
+                    ctrl.stop()
+                    ctrl.clearMediaItems()
+                }
+
+                val sameItemLoaded = ctrl.currentMediaItem?.mediaId == mediaId &&
+                    ctrl.playbackState != Player.STATE_IDLE
+
+                if (!sameItemLoaded) {
+                    val mediaItem = MediaItem.Builder()
+                        .setMediaId(mediaId)
+                        .setUri(recording.contentUri.toUri())
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(recording.name)
+                                .build()
+                        )
+                        .build()
+                    ctrl.setMediaItem(mediaItem, savedPositionMs.coerceAtLeast(0L))
+                    ctrl.prepare()
+                    if (!hasInitialized) {
+                        hasInitialized = true
+                        ctrl.play()
+                    }
+                } else {
+                    if (savedPositionMs > 0L && ctrl.currentPosition == 0L) {
+                        ctrl.seekTo(savedPositionMs)
+                    }
+                    hasInitialized = true
+                }
+
+                positionMs = ctrl.currentPosition.coerceAtLeast(savedPositionMs)
+                val d = ctrl.duration
+                if (d > 0L) durationMs = d
                 isPlaying = ctrl.isPlaying
-                ctrl.addListener(object : Player.Listener {
+
+                val listener = object : Player.Listener {
                     override fun onIsPlayingChanged(playing: Boolean) {
                         isPlaying = playing
                     }
-                })
+                }
+                playerListener = listener
+                ctrl.addListener(listener)
             }
         }, ContextCompat.getMainExecutor(context))
 
         onDispose {
+            controller?.let { ctrl ->
+                savedPositionMs = ctrl.currentPosition.coerceAtLeast(0L)
+                playerListener?.let { ctrl.removeListener(it) }
+                if (preserveSessionOnDispose()) {
+                    // Navigating to linked passage: pause cleanly and keep position for return
+                    if (ctrl.isPlaying) {
+                        ctrl.pause()
+                    }
+                } else {
+                    // Exiting player screen: stop audio so it never keeps playing in background
+                    ctrl.pause()
+                    ctrl.stop()
+                    ctrl.clearMediaItems()
+                }
+            }
+            onRegisterStopAction(null)
             MediaController.releaseFuture(future)
             controller = null
         }
@@ -189,7 +282,9 @@ private fun AudioPlaybackContent(
     LaunchedEffect(controller) {
         while (true) {
             controller?.let { ctrl ->
-                positionMs = ctrl.currentPosition.coerceAtLeast(0L)
+                val currentPos = ctrl.currentPosition.coerceAtLeast(0L)
+                positionMs = currentPos
+                savedPositionMs = currentPos
                 val d = ctrl.duration
                 if (d > 0L) durationMs = d
                 isPlaying = ctrl.isPlaying
@@ -226,8 +321,10 @@ private fun AudioPlaybackContent(
         Slider(
             value = positionMs.coerceIn(0L, durationMs).toFloat(),
             onValueChange = { newPos ->
-                positionMs = newPos.toLong()
-                controller?.seekTo(newPos.toLong())
+                val target = newPos.toLong()
+                positionMs = target
+                savedPositionMs = target
+                controller?.seekTo(target)
             },
             valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
             modifier = Modifier.fillMaxWidth()
@@ -256,6 +353,8 @@ private fun AudioPlaybackContent(
             IconButton(
                 onClick = {
                     val target = (positionMs - 10_000L).coerceAtLeast(0L)
+                    positionMs = target
+                    savedPositionMs = target
                     controller?.seekTo(target)
                 }
             ) {
@@ -268,7 +367,14 @@ private fun AudioPlaybackContent(
             Button(
                 onClick = {
                     controller?.let { ctrl ->
-                        if (ctrl.isPlaying) ctrl.pause() else ctrl.play()
+                        if (ctrl.isPlaying) {
+                            ctrl.pause()
+                        } else {
+                            if (ctrl.playbackState == Player.STATE_ENDED) {
+                                ctrl.seekTo(0L)
+                            }
+                            ctrl.play()
+                        }
                     }
                 },
                 shape = CircleShape,
@@ -285,6 +391,8 @@ private fun AudioPlaybackContent(
             IconButton(
                 onClick = {
                     val target = (positionMs + 10_000L).coerceAtMost(durationMs)
+                    positionMs = target
+                    savedPositionMs = target
                     controller?.seekTo(target)
                 }
             ) {
@@ -301,19 +409,45 @@ private fun AudioPlaybackContent(
 @Composable
 private fun VideoPlaybackContent(
     recording: Recording,
+    onRegisterStopAction: ((() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var savedPositionMs by rememberSaveable(recording.id) { mutableLongStateOf(0L) }
+    var hasInitialized by rememberSaveable(recording.id) { mutableStateOf(false) }
+
     val player = remember(recording.id) {
         ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(recording.contentUri.toUri()))
+            setMediaItem(MediaItem.fromUri(recording.contentUri.toUri()), savedPositionMs)
             prepare()
-            playWhenReady = true
+            playWhenReady = !hasInitialized
+            hasInitialized = true
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, player) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                savedPositionMs = player.currentPosition.coerceAtLeast(0L)
+                player.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
     DisposableEffect(player) {
+        onRegisterStopAction {
+            savedPositionMs = 0L
+            player.pause()
+            player.stop()
+        }
         onDispose {
+            savedPositionMs = player.currentPosition.coerceAtLeast(0L)
+            onRegisterStopAction(null)
             player.release()
         }
     }

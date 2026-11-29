@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.BuildConfig
 import com.clearly.studio.R
+import com.clearly.studio.domain.language.LanguageRegistry
 import com.clearly.studio.domain.model.AiProviderConfig
 import com.clearly.studio.domain.model.AiProviderType
 import com.clearly.studio.domain.model.ProficiencyLevel
@@ -56,6 +57,7 @@ import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.ThemeMode
 import com.clearly.studio.domain.model.VideoQualityPreset
 import com.clearly.studio.ui.common.formatFileSize
+import com.clearly.studio.ui.theme.ThemeRegistry
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -111,7 +113,7 @@ fun SettingsScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Appearance
+            // Appearance & App Language
             SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
                 Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,12 +133,48 @@ fun SettingsScreen(
                         label = { Text(stringResource(R.string.settings_theme_dark)) }
                     )
                 }
+
+                Text(stringResource(R.string.settings_theme_palette), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ThemeRegistry.all().forEach { palette ->
+                        FilterChip(
+                            selected = settings.themePaletteId == palette.id,
+                            onClick = { viewModel.setThemePaletteId(palette.id) },
+                            label = { Text(palette.displayName) }
+                        )
+                    }
+                }
+
+                Text(stringResource(R.string.settings_ui_language), style = MaterialTheme.typography.bodyMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    LanguageRegistry.allUiLanguages().forEach { option ->
+                        val label = if (option.tag == LanguageRegistry.SYSTEM_UI_LANGUAGE_TAG) {
+                            stringResource(R.string.settings_theme_system)
+                        } else {
+                            option.nativeLabel
+                        }
+                        FilterChip(
+                            selected = settings.uiLanguageTag == option.tag,
+                            onClick = { viewModel.setUiLanguageTag(option.tag) },
+                            label = { Text(label) }
+                        )
+                    }
+                }
             }
 
             // Reading defaults & dictionary
             SettingsSection(title = stringResource(R.string.settings_section_reading)) {
                 Text(stringResource(R.string.settings_default_language), style = MaterialTheme.typography.bodyMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     ReadingLanguage.entries.forEach { lang ->
                         FilterChip(
                             selected = settings.defaultLanguage == lang,
@@ -146,11 +184,27 @@ fun SettingsScreen(
                     }
                 }
 
-                Text(stringResource(R.string.settings_default_level), style = MaterialTheme.typography.bodyMedium)
-                val activeLevel = when (settings.defaultLanguage) {
-                    ReadingLanguage.ENGLISH -> settings.defaultEnglishLevel
-                    ReadingLanguage.JAPANESE -> settings.defaultJapaneseLevel
+                Text(stringResource(R.string.settings_main_language), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = stringResource(R.string.settings_main_language_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ReadingLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = settings.mainLanguage == lang,
+                            onClick = { viewModel.setMainLanguage(lang) },
+                            label = { Text(lang.nativeName) }
+                        )
+                    }
                 }
+
+                Text(stringResource(R.string.settings_default_level), style = MaterialTheme.typography.bodyMedium)
+                val activeLevel = settings.defaultProficiencyFor(settings.defaultLanguage)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -184,6 +238,49 @@ fun SettingsScreen(
                         checked = settings.enableOnlineDictionaryFallback,
                         onCheckedChange = viewModel::setOnlineDictionaryFallback
                     )
+                }
+
+                if (viewModel.availableDictionaries.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.settings_dictionaries_active),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_dictionaries_active_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        viewModel.availableDictionaries.forEach { provider ->
+                            FilterChip(
+                                selected = provider.id in settings.enabledDictionaryIds,
+                                onClick = { viewModel.toggleDictionaryEnabled(provider.id) },
+                                label = { Text(provider.displayName) }
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.settings_dictionary_default),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        viewModel.availableDictionaries
+                            .filter { it.id in settings.enabledDictionaryIds }
+                            .forEach { provider ->
+                                FilterChip(
+                                    selected = settings.defaultDictionaryId == provider.id,
+                                    onClick = { viewModel.setDefaultDictionary(provider.id) },
+                                    label = { Text(provider.displayName) }
+                                )
+                            }
+                    }
                 }
             }
 
@@ -370,6 +467,25 @@ fun SettingsScreen(
                 if (storage.cachedDictionaryCount > 0) {
                     OutlinedButton(onClick = viewModel::clearDictionaryCache) {
                         Text(stringResource(R.string.settings_clear_dict_cache))
+                    }
+                }
+            }
+
+            // Plugins & Extensions
+            if (viewModel.installedPlugins.isNotEmpty()) {
+                SettingsSection(title = stringResource(R.string.settings_section_plugins)) {
+                    viewModel.installedPlugins.forEach { plugin ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "${plugin.name} · v${plugin.version}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = plugin.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

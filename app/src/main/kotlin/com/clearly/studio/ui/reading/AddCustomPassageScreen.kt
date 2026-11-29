@@ -145,7 +145,10 @@ fun AddCustomPassageScreen(
                 text = stringResource(R.string.custom_passage_language),
                 style = MaterialTheme.typography.titleSmall
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 ReadingLanguage.entries.forEach { lang ->
                     FilterChip(
                         selected = language == lang,

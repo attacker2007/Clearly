@@ -169,8 +169,15 @@ class SettingsRepositoryImpl(
 
     override suspend fun setThemeMode(mode: ThemeMode) = dataStore.setThemeMode(mode)
 
+    override suspend fun setThemePaletteId(paletteId: String) = dataStore.setThemePaletteId(paletteId)
+
+    override suspend fun setUiLanguageTag(tag: String) = dataStore.setUiLanguageTag(tag)
+
     override suspend fun setDefaultLanguage(language: ReadingLanguage) =
         dataStore.setDefaultLanguage(language)
+
+    override suspend fun setMainLanguage(language: ReadingLanguage) =
+        dataStore.setMainLanguage(language)
 
     override suspend fun setDefaultProficiency(level: ProficiencyLevel) =
         dataStore.setDefaultProficiency(level)
@@ -185,6 +192,12 @@ class SettingsRepositoryImpl(
 
     override suspend fun setOnlineDictionaryFallback(enabled: Boolean) =
         dataStore.setOnlineDictionaryFallback(enabled)
+
+    override suspend fun setEnabledDictionaryIds(ids: Set<String>) =
+        dataStore.setEnabledDictionaryIds(ids)
+
+    override suspend fun setDefaultDictionaryId(id: String) =
+        dataStore.setDefaultDictionaryId(id)
 
     override suspend fun updateAiConfig(config: AiProviderConfig) = dataStore.updateAiConfig(config)
 

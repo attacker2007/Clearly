@@ -14,17 +14,29 @@ import com.clearly.studio.domain.provider.DictionaryProvider
  * local Room cache for offline reuse.
  */
 class OfflineStarterDictionaryProvider : DictionaryProvider {
+    override val id: String = PROVIDER_ID
+    override val displayName: String = "Offline Starter Lexicon"
     override val isOnline: Boolean = false
+    override val supportedLanguages: Set<ReadingLanguage> = setOf(
+        ReadingLanguage.ENGLISH,
+        ReadingLanguage.JAPANESE
+    )
 
-    override fun supports(language: ReadingLanguage): Boolean =
-        language == ReadingLanguage.ENGLISH || language == ReadingLanguage.JAPANESE
-
-    override suspend fun lookup(word: String, language: ReadingLanguage): DictionaryEntry? {
+    override suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        contextSnippet: String?
+    ): DictionaryEntry? {
         val normalized = word.trim().lowercase()
         return when (language) {
             ReadingLanguage.ENGLISH -> englishEntries[normalized]
             ReadingLanguage.JAPANESE -> japaneseEntries[word.trim()]
+            else -> null
         }
+    }
+
+    companion object {
+        const val PROVIDER_ID = "offline_starter"
     }
 
     private val englishEntries: Map<String, DictionaryEntry> = listOf(

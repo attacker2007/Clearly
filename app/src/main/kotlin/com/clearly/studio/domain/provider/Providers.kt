@@ -46,9 +46,26 @@ interface ContentGenerationProvider {
 }
 
 interface DictionaryProvider {
+    val id: String
+    val displayName: String
     val isOnline: Boolean
-    fun supports(language: ReadingLanguage): Boolean
-    suspend fun lookup(word: String, language: ReadingLanguage): DictionaryEntry?
+    val supportedLanguages: Set<ReadingLanguage>
+    fun supports(language: ReadingLanguage): Boolean = language in supportedLanguages
+    suspend fun lookup(
+        word: String,
+        language: ReadingLanguage,
+        contextSnippet: String? = null
+    ): DictionaryEntry?
+}
+
+interface TranslationProvider {
+    val id: String
+    val displayName: String
+    suspend fun translate(
+        text: String,
+        sourceLanguage: ReadingLanguage,
+        targetLanguage: ReadingLanguage
+    ): com.clearly.studio.domain.model.TranslationResult?
 }
 
 interface JapaneseTokenizer {

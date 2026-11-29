@@ -292,7 +292,8 @@ fun ClearlyNavGraph(
                     factory = simpleFactory {
                         SettingsViewModel(
                             settingsRepository = container.settingsRepository,
-                            dictionaryRepository = container.dictionaryRepository
+                            dictionaryRepository = container.dictionaryRepository,
+                            pluginRegistry = container.pluginRegistry
                         )
                     }
                 )

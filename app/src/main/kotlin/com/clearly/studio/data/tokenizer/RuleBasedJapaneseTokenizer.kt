@@ -166,13 +166,19 @@ class PassageTextTokenizer(
     private val japaneseTokenizer: JapaneseTokenizer
 ) {
     fun tokenizeParagraph(paragraph: String, language: ReadingLanguage): List<TextToken> {
+        val customTokenizer = com.clearly.studio.domain.language.LanguageRegistry
+            .getReadingPack(language)
+            .tokenizer
+        if (customTokenizer != null) {
+            return customTokenizer(paragraph)
+        }
         return when (language) {
-            ReadingLanguage.JAPANESE -> japaneseTokenizer.tokenize(paragraph)
-            ReadingLanguage.ENGLISH -> tokenizeEnglish(paragraph)
+            ReadingLanguage.JAPANESE -> japaneseTokenizer.tokenize(JapaneseScriptHelper.stripFurigana(paragraph))
+            else -> tokenizeSpaceDelimited(paragraph)
         }
     }
 
-    private fun tokenizeEnglish(text: String): List<TextToken> {
+    private fun tokenizeSpaceDelimited(text: String): List<TextToken> {
         if (text.isEmpty()) return emptyList()
         val tokens = mutableListOf<TextToken>()
         var i = 0
@@ -180,7 +186,8 @@ class PassageTextTokenizer(
         while (i < n) {
             val start = i
             if (text[i].isLetter()) {
-                while (i < n && (text[i].isLetter() || text[i] == '\'' || text[i] == '-')) {
+                while (i < n && (text[i].isLetter() || text[i] == '\'' || text[i] == '-' ||
+                        (text[i] == '.' && i + 1 < n && text[i + 1].isLetter()))) {
                     i++
                 }
                 val raw = text.substring(start, i).trim('-', '\'')
