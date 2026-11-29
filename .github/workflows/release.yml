@@ -44,12 +44,23 @@ jobs:
       - name: Run unit tests
         run: chmod +x gradlew && ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Build APK
-        run: ./gradlew assembleDebug --stacktrace
+      - name: Decode signing keystore
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "${RUNNER_TEMP}/clearly-release.jks"
+          echo "KEYSTORE_FILE=${RUNNER_TEMP}/clearly-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Prepare versioned APK asset
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "Clearly-v${{ steps.version.outputs.version_name }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "Clearly-v${{ steps.version.outputs.version_name }}.apk"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
