@@ -53,7 +53,7 @@ jobs:
             echo "Error: KEYSTORE_BASE64 secret is not configured."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/clearly-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "${RUNNER_TEMP}/clearly-release.jks"
           echo "KEYSTORE_FILE=${RUNNER_TEMP}/clearly-release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
