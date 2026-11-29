@@ -1,0 +1,11 @@
+{
+  "id": "clearly.plugin.anki-export",
+  "name": "Anki Exporter & Flashcards",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "author": "Clearly Community",
+  "category": "VOCABULARY",
+  "license": "MIT",
+  "description": "Export saved vocabulary to Anki-ready TSV files and practice with a distraction-free flashcard review mode.",
+  "changelog": "1.0.0: Anki TSV export and flip-card vocabulary review dialog."
+}

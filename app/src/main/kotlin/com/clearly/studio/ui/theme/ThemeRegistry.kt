@@ -157,6 +157,12 @@ object ThemeRegistry {
         palettes[palette.id] = palette
     }
 
+    fun unregister(id: String) {
+        if (id != DEFAULT_PALETTE_ID) {
+            palettes.remove(id)
+        }
+    }
+
     fun get(id: String): ClearlyThemePalette =
         palettes[id] ?: palettes.getValue(DEFAULT_PALETTE_ID)
 

@@ -251,4 +251,38 @@
     <string name="settings_section_about">アプリ情報</string>
     <string name="settings_about_version">Clearly Studio v%1$s</string>
     <string name="settings_about_privacy">ローカルファースト設計。アカウント不要・解析送信なし・自動アップロードなし。</string>
+
+    <!-- Optional Plugins & Manager -->
+    <string name="settings_plugins_desc">任意のコミュニティプラグインや辞書パックを個別にインストール・更新できます。</string>
+    <string name="settings_manage_plugins">プラグインを管理</string>
+    <string name="plugins_manager_title">プラグイン管理</string>
+    <string name="plugins_manager_subtitle">各プラグインは任意の機能で、独自のバージョンを持ち、個別に更新またはURLから追加できます。</string>
+    <string name="plugins_check_updates">プラグインの更新を確認</string>
+    <string name="plugins_add_url">コミュニティURLを追加</string>
+    <string name="plugins_add_url_desc">Clearlyの catalog.json または plugin.json のURLを入力してください。</string>
+    <string name="plugins_install">インストール</string>
+    <string name="plugins_uninstall">削除</string>
+    <string name="plugins_update_to">v%1$s に更新</string>
+    <string name="plugins_updates_found">%1$d 件のプラグイン更新があります</string>
+    <string name="plugins_up_to_date">すべてのプラグインは最新です</string>
+    <string name="plugins_installed_toast">%1$s v%2$s をインストールしました</string>
+    <string name="plugins_uninstalled_toast">%1$s を削除しました</string>
+    <string name="plugin_tts_listen">読み上げ (TTS)</string>
+    <string name="plugin_tts_stop">読み上げ停止</string>
+    <string name="plugin_article_import_button">Web記事URLから取り込む</string>
+    <string name="plugin_article_import_title">Web記事を取り込む</string>
+    <string name="plugin_article_import_action">取得</string>
+    <string name="plugin_article_import_failed">このURLから記事本文を抽出できませんでした。</string>
+    <string name="plugin_anki_export">Anki用TSV出力</string>
+    <string name="plugin_anki_exported">%1$d 語をAnki形式で出力しました</string>
+    <string name="plugin_anki_flashcards">単語カード</string>
+    <string name="plugin_anki_reveal">意味を表示</string>
+    <string name="plugin_anki_next">次へ</string>
+    <string name="plugin_glossary_import_action">用語集を取り込む</string>
+    <string name="plugin_glossary_imported">%1$d 件の用語を取り込みました</string>
+    <string name="plugin_backup_export_action">バックアップ出力</string>
+    <string name="plugin_backup_import_action">バックアップ復元</string>
+    <string name="plugin_backup_exported">バックアップを保存しました</string>
+    <string name="plugin_backup_restored">文章 %1$d 件と単語 %2$d 件を復元しました</string>
+    <string name="plugin_backup_invalid">有効なClearlyバックアップファイルではありません。</string>
 </resources>

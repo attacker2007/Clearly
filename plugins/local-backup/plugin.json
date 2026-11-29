@@ -1,0 +1,11 @@
+{
+  "id": "clearly.plugin.local-backup",
+  "name": "Local Archive Backup",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "author": "Clearly Community",
+  "category": "SYNC",
+  "license": "MIT",
+  "description": "Export and restore a portable local JSON archive of your reading passages, vocabulary, and plugin configuration.",
+  "changelog": "1.0.0: Portable JSON backup and restore for passages, vocabulary, and plugin states."
+}

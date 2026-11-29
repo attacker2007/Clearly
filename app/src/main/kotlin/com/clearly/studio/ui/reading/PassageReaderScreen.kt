@@ -8,6 +8,8 @@ import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -48,6 +50,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.outlined.VolumeUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -116,11 +119,12 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class, ExperimentalLayoutApi::class)
 @Composable
 fun PassageReaderScreen(
     passageId: Long,
     viewModel: PassageReaderViewModel,
+    ttsReadAloudEnabled: Boolean = false,
     onRecordVideo: (Long) -> Unit,
     onPlayRecording: (Long) -> Unit,
     onBack: () -> Unit
@@ -142,6 +146,25 @@ fun PassageReaderScreen(
     var showRecordingsSheet by remember { mutableStateOf(false) }
     var showAudioRecorderBar by remember { mutableStateOf(false) }
     var restoredScroll by remember(passageId) { mutableStateOf(false) }
+    var isTtsSpeaking by remember { mutableStateOf(false) }
+    var ttsEngine by remember { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(ttsReadAloudEnabled, context) {
+        if (ttsReadAloudEnabled) {
+            var engine: TextToSpeech? = null
+            engine = TextToSpeech(context.applicationContext) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    ttsEngine = engine
+                }
+            }
+        }
+        onDispose {
+            ttsEngine?.stop()
+            ttsEngine?.shutdown()
+            ttsEngine = null
+            isTtsSpeaking = false
+        }
+    }
 
     var hasAudioPermission by remember {
         mutableStateOf(
@@ -378,9 +401,9 @@ fun PassageReaderScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         AssistChip(
                             onClick = { showPhraseLookupDialog = true },
@@ -417,6 +440,43 @@ fun PassageReaderScreen(
                                 )
                             }
                         )
+                        if (ttsReadAloudEnabled) {
+                            AssistChip(
+                                onClick = {
+                                    val engine = ttsEngine
+                                    if (isTtsSpeaking) {
+                                        engine?.stop()
+                                        isTtsSpeaking = false
+                                    } else if (engine != null) {
+                                        val locale = when (passage.language) {
+                                            ReadingLanguage.JAPANESE -> Locale.JAPANESE
+                                            ReadingLanguage.SPANISH -> Locale.forLanguageTag("es")
+                                            ReadingLanguage.FRENCH -> Locale.FRENCH
+                                            ReadingLanguage.ENGLISH -> Locale.ENGLISH
+                                        }
+                                        engine.language = locale
+                                        val cleanText = JapaneseScriptHelper.stripFurigana(passage.content)
+                                        engine.speak(cleanText.take(3500), TextToSpeech.QUEUE_FLUSH, null, "clearly_tts")
+                                        isTtsSpeaking = true
+                                    }
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isTtsSpeaking) Icons.Outlined.Stop else Icons.Outlined.VolumeUp,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(
+                                            if (isTtsSpeaking) R.string.plugin_tts_stop else R.string.plugin_tts_listen
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            )
+                        }
                     }
 
                     HorizontalDivider(

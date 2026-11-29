@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -33,6 +34,7 @@ import com.clearly.studio.R
 import com.clearly.studio.di.AppContainer
 import com.clearly.studio.domain.model.AppSettings
 import com.clearly.studio.domain.model.ReadingPassage
+import com.clearly.studio.domain.plugin.PluginIds
 import com.clearly.studio.ui.reading.AddCustomPassageScreen
 import com.clearly.studio.ui.reading.GeneratePassageScreen
 import com.clearly.studio.ui.reading.GeneratePassageViewModel
@@ -42,6 +44,7 @@ import com.clearly.studio.ui.reading.ReadingLibraryViewModel
 import com.clearly.studio.ui.reading.ReadingScreen
 import com.clearly.studio.ui.reading.VocabularyScreen
 import com.clearly.studio.ui.reading.VocabularyViewModel
+import com.clearly.studio.ui.settings.PluginManagerScreen
 import com.clearly.studio.ui.settings.SettingsScreen
 import com.clearly.studio.ui.settings.SettingsViewModel
 import com.clearly.studio.ui.speaking.AudioRecorderScreen
@@ -54,6 +57,7 @@ object Routes {
     const val SPEAKING = "speaking"
     const val READING = "reading"
     const val SETTINGS = "settings"
+    const val PLUGINS = "settings/plugins"
     const val AUDIO_RECORDER = "speaking/audio"
     const val VIDEO_RECORDER = "speaking/video?passageId={passageId}"
     const val MEDIA_PLAYER = "speaking/player/{recordingId}"
@@ -77,6 +81,7 @@ fun ClearlyNavGraph(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val enabledPlugins by container.pluginManager.enabledPluginIds.collectAsStateWithLifecycle()
 
     val showBottomBar = currentRoute == Routes.SPEAKING || currentRoute == Routes.READING
 
@@ -188,6 +193,7 @@ fun ClearlyNavGraph(
                 MediaPlayerScreen(
                     recordingId = recordingId,
                     viewModel = vm,
+                    shadowingSpeedEnabled = PluginIds.SHADOWING_TTS in enabledPlugins,
                     onOpenPassage = { pId -> navController.navigate(Routes.passageReader(pId)) },
                     onBack = { navController.popBackStack() }
                 )
@@ -240,6 +246,11 @@ fun ClearlyNavGraph(
                 AddCustomPassageScreen(
                     viewModel = vm,
                     defaultLanguage = settings.defaultLanguage,
+                    webArticleExtractor = if (PluginIds.ARTICLE_IMPORTER in enabledPlugins) {
+                        container.webArticleExtractor
+                    } else {
+                        null
+                    },
                     onSaved = { passageId ->
                         navController.navigate(Routes.passageReader(passageId)) {
                             popUpTo(Routes.ADD_CUSTOM_PASSAGE) { inclusive = true }
@@ -257,6 +268,7 @@ fun ClearlyNavGraph(
                 )
                 VocabularyScreen(
                     viewModel = vm,
+                    ankiExportEnabled = PluginIds.ANKI_EXPORT in enabledPlugins,
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -281,6 +293,7 @@ fun ClearlyNavGraph(
                 PassageReaderScreen(
                     passageId = passageId,
                     viewModel = vm,
+                    ttsReadAloudEnabled = PluginIds.SHADOWING_TTS in enabledPlugins,
                     onRecordVideo = { pId -> navController.navigate(Routes.videoRecorder(pId)) },
                     onPlayRecording = { rId -> navController.navigate(Routes.mediaPlayer(rId)) },
                     onBack = { navController.popBackStack() }
@@ -299,6 +312,18 @@ fun ClearlyNavGraph(
                 )
                 SettingsScreen(
                     viewModel = vm,
+                    onOpenPlugins = { navController.navigate(Routes.PLUGINS) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.PLUGINS) {
+                PluginManagerScreen(
+                    pluginManager = container.pluginManager,
+                    readingRepository = container.readingRepository,
+                    vocabularyRepository = container.vocabularyRepository,
+                    json = container.json,
+                    defaultLanguage = settings.defaultLanguage,
                     onBack = { navController.popBackStack() }
                 )
             }

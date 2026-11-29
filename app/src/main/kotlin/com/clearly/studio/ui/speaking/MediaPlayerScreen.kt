@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Replay10
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +75,7 @@ import kotlinx.coroutines.delay
 fun MediaPlayerScreen(
     recordingId: Long,
     viewModel: SpeakingViewModel,
+    shadowingSpeedEnabled: Boolean = false,
     onOpenPassage: (Long) -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -147,6 +149,7 @@ fun MediaPlayerScreen(
         } else if (current.type == RecordingType.AUDIO) {
             AudioPlaybackContent(
                 recording = current,
+                shadowingSpeedEnabled = shadowingSpeedEnabled,
                 preserveSessionOnDispose = { navigatingToPassage },
                 onRegisterStopAction = { stopPlaybackAction = it },
                 modifier = Modifier
@@ -168,6 +171,7 @@ fun MediaPlayerScreen(
 @Composable
 private fun AudioPlaybackContent(
     recording: Recording,
+    shadowingSpeedEnabled: Boolean,
     preserveSessionOnDispose: () -> Boolean,
     onRegisterStopAction: ((() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
@@ -176,6 +180,7 @@ private fun AudioPlaybackContent(
     val lifecycleOwner = LocalLifecycleOwner.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
+    var playbackSpeed by rememberSaveable(recording.id) { mutableStateOf(1.0f) }
     var savedPositionMs by rememberSaveable(recording.id) { mutableLongStateOf(0L) }
     var hasInitialized by rememberSaveable(recording.id) { mutableStateOf(false) }
     var positionMs by remember(recording.id) { mutableLongStateOf(savedPositionMs) }
@@ -401,6 +406,22 @@ private fun AudioPlaybackContent(
                     contentDescription = stringResource(R.string.player_forward_10),
                     modifier = Modifier.size(32.dp)
                 )
+            }
+        }
+
+        if (shadowingSpeedEnabled) {
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { speed ->
+                    FilterChip(
+                        selected = playbackSpeed == speed,
+                        onClick = {
+                            playbackSpeed = speed
+                            controller?.setPlaybackSpeed(speed)
+                        },
+                        label = { Text("${speed}x") }
+                    )
+                }
             }
         }
     }

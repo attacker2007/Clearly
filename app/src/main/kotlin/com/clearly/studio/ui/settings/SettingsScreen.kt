@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onOpenPlugins: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -472,20 +473,29 @@ fun SettingsScreen(
             }
 
             // Plugins & Extensions
-            if (viewModel.installedPlugins.isNotEmpty()) {
-                SettingsSection(title = stringResource(R.string.settings_section_plugins)) {
-                    viewModel.installedPlugins.forEach { plugin ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "${plugin.name} · v${plugin.version}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = plugin.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+            SettingsSection(title = stringResource(R.string.settings_section_plugins)) {
+                Text(
+                    text = stringResource(R.string.settings_plugins_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = onOpenPlugins,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.settings_manage_plugins))
+                }
+                viewModel.installedPlugins.forEach { plugin ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${plugin.name} · v${plugin.version}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = plugin.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

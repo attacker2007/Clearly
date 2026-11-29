@@ -1,0 +1,141 @@
+{
+  "packVersion": "1.0.0",
+  "palettes": [
+    {
+      "id": "oled_black",
+      "displayName": "OLED True Black",
+      "light": {
+        "primary": "#111111",
+        "onPrimary": "#FFFFFF",
+        "primaryContainer": "#E8E8E8",
+        "onPrimaryContainer": "#111111",
+        "secondary": "#525252",
+        "onSecondary": "#FFFFFF",
+        "background": "#FFFFFF",
+        "onBackground": "#0A0A0A",
+        "surface": "#F7F7F7",
+        "onSurface": "#0A0A0A",
+        "surfaceVariant": "#EFEFEF",
+        "onSurfaceVariant": "#525252",
+        "outline": "#D4D4D4"
+      },
+      "dark": {
+        "primary": "#E5E5E5",
+        "onPrimary": "#000000",
+        "primaryContainer": "#262626",
+        "onPrimaryContainer": "#F5F5F5",
+        "secondary": "#A3A3A3",
+        "onSecondary": "#0A0A0A",
+        "background": "#000000",
+        "onBackground": "#F2F2F2",
+        "surface": "#0B0B0B",
+        "onSurface": "#F2F2F2",
+        "surfaceVariant": "#161616",
+        "onSurfaceVariant": "#A3A3A3",
+        "outline": "#262626"
+      }
+    },
+    {
+      "id": "nord_frost",
+      "displayName": "Nord Frost",
+      "light": {
+        "primary": "#4C566A",
+        "onPrimary": "#ECEFF4",
+        "primaryContainer": "#D8DEE9",
+        "onPrimaryContainer": "#2E3440",
+        "secondary": "#5E81AC",
+        "onSecondary": "#FFFFFF",
+        "background": "#ECEFF4",
+        "onBackground": "#2E3440",
+        "surface": "#F5F7FA",
+        "onSurface": "#2E3440",
+        "surfaceVariant": "#E5E9F0",
+        "onSurfaceVariant": "#4C566A",
+        "outline": "#CBD3DF"
+      },
+      "dark": {
+        "primary": "#88C0D0",
+        "onPrimary": "#2E3440",
+        "primaryContainer": "#3B4252",
+        "onPrimaryContainer": "#ECEFF4",
+        "secondary": "#81A1C1",
+        "onSecondary": "#2E3440",
+        "background": "#2E3440",
+        "onBackground": "#ECEFF4",
+        "surface": "#3B4252",
+        "onSurface": "#ECEFF4",
+        "surfaceVariant": "#434C5E",
+        "onSurfaceVariant": "#D8DEE9",
+        "outline": "#4C566A"
+      }
+    },
+    {
+      "id": "solarized_paper",
+      "displayName": "Solarized Paper",
+      "light": {
+        "primary": "#268BD2",
+        "onPrimary": "#FDF6E3",
+        "primaryContainer": "#EEE8D5",
+        "onPrimaryContainer": "#073642",
+        "secondary": "#2AA198",
+        "onSecondary": "#FDF6E3",
+        "background": "#FDF6E3",
+        "onBackground": "#073642",
+        "surface": "#FAF2DC",
+        "onSurface": "#073642",
+        "surfaceVariant": "#EEE8D5",
+        "onSurfaceVariant": "#586E75",
+        "outline": "#D6CEB8"
+      },
+      "dark": {
+        "primary": "#2AA198",
+        "onPrimary": "#002B36",
+        "primaryContainer": "#073642",
+        "onPrimaryContainer": "#EEE8D5",
+        "secondary": "#268BD2",
+        "onSecondary": "#002B36",
+        "background": "#002B36",
+        "onBackground": "#EEE8D5",
+        "surface": "#073642",
+        "onSurface": "#EEE8D5",
+        "surfaceVariant": "#0E4250",
+        "onSurfaceVariant": "#93A1A1",
+        "outline": "#1C5361"
+      }
+    },
+    {
+      "id": "high_contrast",
+      "displayName": "High Contrast",
+      "light": {
+        "primary": "#003399",
+        "onPrimary": "#FFFFFF",
+        "primaryContainer": "#DCE6FF",
+        "onPrimaryContainer": "#001A4D",
+        "secondary": "#1A1A1A",
+        "onSecondary": "#FFFFFF",
+        "background": "#FFFFFF",
+        "onBackground": "#000000",
+        "surface": "#FFFFFF",
+        "onSurface": "#000000",
+        "surfaceVariant": "#F0F0F0",
+        "onSurfaceVariant": "#1A1A1A",
+        "outline": "#000000"
+      },
+      "dark": {
+        "primary": "#FFD54F",
+        "onPrimary": "#000000",
+        "primaryContainer": "#332900",
+        "onPrimaryContainer": "#FFF2B2",
+        "secondary": "#80D8FF",
+        "onSecondary": "#000000",
+        "background": "#000000",
+        "onBackground": "#FFFFFF",
+        "surface": "#0A0A0A",
+        "onSurface": "#FFFFFF",
+        "surfaceVariant": "#1C1C1C",
+        "onSurfaceVariant": "#E5E5E5",
+        "outline": "#FFFFFF"
+      }
+    }
+  ]
+}

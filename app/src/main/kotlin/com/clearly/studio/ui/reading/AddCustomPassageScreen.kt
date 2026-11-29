@@ -17,8 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.clearly.studio.R
+import com.clearly.studio.data.plugin.WebArticleExtractor
 import com.clearly.studio.domain.model.ProficiencyLevel
 import com.clearly.studio.domain.model.ReadingLanguage
 import kotlinx.coroutines.launch
@@ -52,6 +57,7 @@ import kotlinx.coroutines.launch
 fun AddCustomPassageScreen(
     viewModel: ReadingLibraryViewModel,
     defaultLanguage: ReadingLanguage,
+    webArticleExtractor: WebArticleExtractor? = null,
     onSaved: (Long) -> Unit,
     onBack: () -> Unit
 ) {
@@ -63,6 +69,9 @@ fun AddCustomPassageScreen(
     var content by remember { mutableStateOf("") }
     var language by remember { mutableStateOf(defaultLanguage) }
     var level by remember(language) { mutableStateOf(ProficiencyLevel.defaultFor(language)) }
+    var showUrlDialog by remember { mutableStateOf(false) }
+    var urlInput by remember { mutableStateOf("") }
+    var isFetchingUrl by remember { mutableStateOf(false) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -131,6 +140,17 @@ fun AddCustomPassageScreen(
                 Icon(Icons.Outlined.UploadFile, contentDescription = null)
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.custom_passage_import_txt))
+            }
+
+            if (webArticleExtractor != null) {
+                OutlinedButton(
+                    onClick = { showUrlDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Outlined.Language, contentDescription = null)
+                    Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.plugin_article_import_button))
+                }
             }
 
             OutlinedTextField(
@@ -210,5 +230,59 @@ fun AddCustomPassageScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showUrlDialog && webArticleExtractor != null) {
+        AlertDialog(
+            onDismissRequest = { if (!isFetchingUrl) showUrlDialog = false },
+            title = { Text(stringResource(R.string.plugin_article_import_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = { urlInput = it },
+                        placeholder = { Text("https://example.com/article") },
+                        singleLine = true,
+                        enabled = !isFetchingUrl,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (isFetchingUrl) {
+                        CircularProgressIndicator()
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !isFetchingUrl && urlInput.isNotBlank(),
+                    onClick = {
+                        isFetchingUrl = true
+                        scope.launch {
+                            val article = webArticleExtractor.fetchArticle(urlInput)
+                            isFetchingUrl = false
+                            if (article != null) {
+                                title = article.title
+                                content = article.content
+                                showUrlDialog = false
+                                urlInput = ""
+                            } else {
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.plugin_article_import_failed)
+                                )
+                            }
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.plugin_article_import_action))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !isFetchingUrl,
+                    onClick = { showUrlDialog = false }
+                ) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }

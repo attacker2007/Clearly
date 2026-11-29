@@ -1,0 +1,11 @@
+{
+  "id": "clearly.plugin.shadowing-tts",
+  "name": "TTS & Shadowing Companion",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "author": "Clearly Community",
+  "category": "SPEAKING",
+  "license": "MIT",
+  "description": "Adds on-device Text-to-Speech read-aloud inside the reader and variable playback speed (0.75x–1.5x) for shadowing practice.",
+  "changelog": "1.0.0: On-device Android TTS reader playback and 0.75x-1.5x audio speed selector."
+}

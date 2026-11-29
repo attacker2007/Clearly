@@ -13,6 +13,8 @@ import com.clearly.studio.data.dictionary.OfflineStarterDictionaryProvider
 import com.clearly.studio.data.dictionary.WiktionaryDictionaryApiProvider
 import com.clearly.studio.data.local.db.ClearlyDatabase
 import com.clearly.studio.data.local.preferences.SettingsDataStore
+import com.clearly.studio.data.plugin.PluginManager
+import com.clearly.studio.data.plugin.WebArticleExtractor
 import com.clearly.studio.data.repository.ReadingRepositoryImpl
 import com.clearly.studio.data.repository.RecordingRepositoryImpl
 import com.clearly.studio.data.repository.SettingsRepositoryImpl
@@ -105,12 +107,21 @@ class AppContainer(context: Context) {
         dao = database.vocabularyDao()
     )
 
+    val pluginManager: PluginManager = PluginManager(
+        context = appContext,
+        httpClient = httpClient,
+        json = json
+    )
+
+    val webArticleExtractor: WebArticleExtractor = WebArticleExtractor(httpClient)
+
     val dictionaryRepository: DictionaryRepository = CompositeDictionaryRepository(
         cacheDao = database.dictionaryCacheDao(),
         offlineProviders = pluginRegistry.offlineDictionaryProviders(),
         onlineProviders = pluginRegistry.onlineDictionaryProviders(),
         json = json,
-        translationProvider = pluginRegistry.translationProviders().firstOrNull()
+        translationProvider = pluginRegistry.translationProviders().firstOrNull(),
+        dynamicOfflineProviders = { pluginManager.activeDictionaryProviders() }
     )
 
     val settingsRepository: SettingsRepository = SettingsRepositoryImpl(

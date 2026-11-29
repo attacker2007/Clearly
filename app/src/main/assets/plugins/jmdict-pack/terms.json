@@ -1,0 +1,31 @@
+{
+  "packVersion": "1.0.0",
+  "language": "ja",
+  "providerName": "JMdict Pack",
+  "entries": [
+    {"word": "言語", "reading": "げんご", "kanjiInfo": "言 (say) + 語 (language) · JLPT N3", "pos": "noun", "definition": "language", "example": "新しい言語を学ぶことは世界を広げます。"},
+    {"word": "練習", "reading": "れんしゅう", "kanjiInfo": "練 (practice) + 習 (learn) · JLPT N4", "pos": "noun, suru-verb", "definition": "practice; training; drill", "example": "毎日音読の練習をしています。"},
+    {"word": "音読", "reading": "おんどく", "kanjiInfo": "音 (sound) + 読 (read) · JLPT N1", "pos": "noun, suru-verb", "definition": "reading aloud", "example": "音読は発音とリズムの改善に効果的です。"},
+    {"word": "発音", "reading": "はつおん", "kanjiInfo": "発 (emit) + 音 (sound) · JLPT N4", "pos": "noun, suru-verb", "definition": "pronunciation", "example": "録音して自分の発音を確認する。"},
+    {"word": "録音", "reading": "ろくおん", "kanjiInfo": "録 (record) + 音 (sound) · JLPT N3", "pos": "noun, suru-verb", "definition": "audio recording", "example": "静かな部屋で声を録音しました。"},
+    {"word": "文章", "reading": "ぶんしょう", "kanjiInfo": "文 (sentence) + 章 (chapter) · JLPT N3", "pos": "noun", "definition": "sentence; passage; text; prose", "example": "短い文章から読み始めましょう。"},
+    {"word": "辞書", "reading": "じしょ", "kanjiInfo": "辞 (word) + 書 (book) · JLPT N5", "pos": "noun", "definition": "dictionary", "example": "分からない単語を辞書で調べます。"},
+    {"word": "単語", "reading": "たんご", "kanjiInfo": "単 (single) + 語 (word) · JLPT N3", "pos": "noun", "definition": "word; vocabulary item", "example": "重要な単語を単語帳に保存する。"},
+    {"word": "文法", "reading": "ぶんぽう", "kanjiInfo": "文 (sentence) + 法 (rule) · JLPT N4", "pos": "noun", "definition": "grammar", "example": "自然な文法を文脈の中で身につける。"},
+    {"word": "文脈", "reading": "ぶんみゃく", "kanjiInfo": "文 (text) + 脈 (vein/thread) · JLPT N1", "pos": "noun", "definition": "context", "example": "略語の意味は文脈によって変わります。"},
+    {"word": "略語", "reading": "りゃくご", "kanjiInfo": "略 (abbreviate) + 語 (word) · JLPT N1", "pos": "noun", "definition": "abbreviation; acronym", "example": "専門分野には多くの略語が使われます。"},
+    {"word": "翻訳", "reading": "ほんやく", "kanjiInfo": "翻 (turn over) + 訳 (translate) · JLPT N4", "pos": "noun, suru-verb", "definition": "translation (written)", "example": "外国語の単語を母国語へ翻訳する。"},
+    {"word": "通訳", "reading": "つうやく", "kanjiInfo": "通 (pass through) + 訳 (translate) · JLPT N3", "pos": "noun, suru-verb", "definition": "interpretation (spoken)", "example": "同時通訳には高い集中力が求められます。"},
+    {"word": "集中", "reading": "しゅうちゅう", "kanjiInfo": "集 (gather) + 中 (center) · JLPT N3", "pos": "noun, suru-verb", "definition": "concentration; focus", "example": "落ち着いた画面で読書に集中する。"},
+    {"word": "習慣", "reading": "しゅうかん", "kanjiInfo": "習 (learn) + 慣 (accustomed) · JLPT N4", "pos": "noun", "definition": "habit; custom", "example": "毎日十分でも続ける習慣が大切です。"},
+    {"word": "環境", "reading": "かんきょう", "kanjiInfo": "環 (ring) + 境 (boundary) · JLPT N3", "pos": "noun", "definition": "environment; surroundings", "example": "静かな学習環境を整える。"},
+    {"word": "知識", "reading": "ちしき", "kanjiInfo": "知 (know) + 識 (discern) · JLPT N3", "pos": "noun", "definition": "knowledge; information", "example": "幅広い分野の知識を深める。"},
+    {"word": "表現", "reading": "ひょうげん", "kanjiInfo": "表 (surface) + 現 (appear) · JLPT N3", "pos": "noun, suru-verb", "definition": "expression; phrasing; representation", "example": "より自然な表現を覚える。"},
+    {"word": "会話", "reading": "かいわ", "kanjiInfo": "会 (meet) + 話 (talk) · JLPT N4", "pos": "noun, suru-verb", "definition": "conversation", "example": "日常会話でよく使う言い回し。"},
+    {"word": "読書", "reading": "どくしょ", "kanjiInfo": "読 (read) + 書 (book) · JLPT N3", "pos": "noun, suru-verb", "definition": "reading (books)", "example": "朝の読書時間を大切にしています。"},
+    {"word": "人工知能", "reading": "じんこうちのう", "kanjiInfo": "人 (person) + 工 (craft) + 知 (know) + 能 (ability)", "pos": "noun", "definition": "artificial intelligence (AI)", "example": "人工知能は医療や教育でも活用されています。"},
+    {"word": "機械学習", "reading": "きかいがくしゅう", "kanjiInfo": "機 (machine) + 械 (contraption) + 学 (study) + 習 (learn)", "pos": "noun", "definition": "machine learning (ML)", "example": "機械学習モデルが大量のデータから特徴を学びます。"},
+    {"word": "量子計算", "reading": "りょうしけいさん", "kanjiInfo": "量 (quantity) + 子 (particle) + 計 (measure) + 算 (calculate)", "pos": "noun", "definition": "quantum computing", "example": "量子計算は暗号や材料科学に新しい可能性をもたらします。"},
+    {"word": "持続可能", "reading": "じぞくかのう", "kanjiInfo": "持 (hold) + 続 (continue) + 可 (possible) + 能 (ability)", "pos": "na-adjective", "definition": "sustainable", "example": "持続可能なエネルギー社会を目指す。"}
+  ]
+}

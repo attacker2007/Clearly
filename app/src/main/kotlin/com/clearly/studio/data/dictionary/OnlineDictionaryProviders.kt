@@ -370,11 +370,12 @@ class CompositeDictionaryRepository(
     private val offlineProviders: List<DictionaryProvider>,
     private val onlineProviders: List<DictionaryProvider>,
     private val json: Json,
-    private val translationProvider: TranslationProvider? = null
+    private val translationProvider: TranslationProvider? = null,
+    private val dynamicOfflineProviders: () -> List<DictionaryProvider> = { emptyList() }
 ) : DictionaryRepository {
 
     override fun availableProviders(): List<DictionaryProvider> =
-        (offlineProviders + onlineProviders).distinctBy { it.id }
+        (offlineProviders + dynamicOfflineProviders() + onlineProviders).distinctBy { it.id }
 
     override suspend fun lookup(
         word: String,
@@ -391,8 +392,15 @@ class CompositeDictionaryRepository(
         }
         val normalized = if (language == ReadingLanguage.JAPANESE) cleaned else cleaned.lowercase()
 
-        val allOffline = filterAndOrder(offlineProviders, language, enabledProviderIds, defaultProviderId)
-        val allOnline = filterAndOrder(onlineProviders, language, enabledProviderIds, defaultProviderId)
+        val dynamicProviders = dynamicOfflineProviders()
+        val combinedOffline = (offlineProviders + dynamicProviders).distinctBy { it.id }
+        val effectiveEnabled = if (enabledProviderIds.isEmpty()) {
+            emptySet()
+        } else {
+            enabledProviderIds + dynamicProviders.map { it.id }
+        }
+        val allOffline = filterAndOrder(combinedOffline, language, effectiveEnabled, defaultProviderId)
+        val allOnline = filterAndOrder(onlineProviders, language, effectiveEnabled, defaultProviderId)
 
         val collected = mutableListOf<DictionaryEntry>()
         val seenProviderIds = mutableSetOf<String>()

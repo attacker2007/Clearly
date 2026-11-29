@@ -1,0 +1,12 @@
+{
+  "id": "clearly.plugin.jmdict-pack",
+  "name": "JMdict & Kanji Extended Pack",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "author": "Clearly Community",
+  "category": "DICTIONARY",
+  "license": "CC-BY-SA-4.0",
+  "description": "Offline Japanese-English vocabulary pack with readings, kanji breakdowns, JLPT levels, and pitch accent hints.",
+  "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/jmdict-pack/terms.json",
+  "changelog": "1.0.0: Initial Japanese-English offline study lexicon."
+}

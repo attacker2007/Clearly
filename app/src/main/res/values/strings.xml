@@ -251,4 +251,38 @@
     <string name="settings_section_about">About</string>
     <string name="settings_about_version">Clearly Studio v%1$s</string>
     <string name="settings_about_privacy">Local-first by design. No accounts, no analytics, no automatic uploads.</string>
+
+    <!-- Optional Plugins & Manager -->
+    <string name="settings_plugins_desc">Download, enable, or independently update optional community plugins and data packs.</string>
+    <string name="settings_manage_plugins">Manage Optional Plugins</string>
+    <string name="plugins_manager_title">Plugin Manager</string>
+    <string name="plugins_manager_subtitle">Each plugin is optional, independently versioned, and can be updated separately or added from any community URL.</string>
+    <string name="plugins_check_updates">Check for plugin updates</string>
+    <string name="plugins_add_url">Add community plugin URL</string>
+    <string name="plugins_add_url_desc">Paste a URL to a Clearly plugin catalog.json or single plugin.json manifest.</string>
+    <string name="plugins_install">Install</string>
+    <string name="plugins_uninstall">Uninstall</string>
+    <string name="plugins_update_to">Update to v%1$s</string>
+    <string name="plugins_updates_found">%1$d plugin update(s) available</string>
+    <string name="plugins_up_to_date">All plugins are up to date</string>
+    <string name="plugins_installed_toast">Installed %1$s v%2$s</string>
+    <string name="plugins_uninstalled_toast">Removed %1$s</string>
+    <string name="plugin_tts_listen">Listen (TTS)</string>
+    <string name="plugin_tts_stop">Stop TTS</string>
+    <string name="plugin_article_import_button">Import from Web URL</string>
+    <string name="plugin_article_import_title">Import Web Article</string>
+    <string name="plugin_article_import_action">Fetch</string>
+    <string name="plugin_article_import_failed">Could not extract article text from this URL.</string>
+    <string name="plugin_anki_export">Export Anki TSV</string>
+    <string name="plugin_anki_exported">Exported %1$d words for Anki</string>
+    <string name="plugin_anki_flashcards">Flashcards</string>
+    <string name="plugin_anki_reveal">Show Meaning</string>
+    <string name="plugin_anki_next">Next</string>
+    <string name="plugin_glossary_import_action">Import Glossary</string>
+    <string name="plugin_glossary_imported">Imported %1$d glossary entries</string>
+    <string name="plugin_backup_export_action">Export Backup</string>
+    <string name="plugin_backup_import_action">Restore Backup</string>
+    <string name="plugin_backup_exported">Backup archive exported</string>
+    <string name="plugin_backup_restored">Restored %1$d passages and %2$d words</string>
+    <string name="plugin_backup_invalid">Selected file is not a valid Clearly backup archive.</string>
 </resources>
