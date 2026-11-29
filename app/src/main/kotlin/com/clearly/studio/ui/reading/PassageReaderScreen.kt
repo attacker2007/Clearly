@@ -74,6 +74,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -87,7 +88,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -450,6 +453,7 @@ fun PassageReaderScreen(
                                     } else if (engine != null) {
                                         val locale = when (passage.language) {
                                             ReadingLanguage.JAPANESE -> Locale.JAPANESE
+                                            ReadingLanguage.ARABIC -> Locale.forLanguageTag("ar")
                                             ReadingLanguage.SPANISH -> Locale.forLanguageTag("es")
                                             ReadingLanguage.FRENCH -> Locale.FRENCH
                                             ReadingLanguage.ENGLISH -> Locale.ENGLISH
@@ -531,15 +535,20 @@ fun PassageReaderScreen(
                             )
                         }
                     } else {
-                        state.paragraphs.forEachIndexed { index, tokens ->
-                            val paraContext = state.rawParagraphs.getOrNull(index)
-                            TokenizedParagraphText(
-                                tokens = tokens,
-                                fontSizeSp = settings.readerFontSizeSp,
-                                lineHeightMultiplier = settings.readerLineHeightMultiplier,
-                                onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
-                                onNonWordTap = { showChrome = !showChrome }
-                            )
+                        val contentDirection = if (passage.language.isRtl) LayoutDirection.Rtl else LocalLayoutDirection.current
+                        CompositionLocalProvider(LocalLayoutDirection provides contentDirection) {
+                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                state.paragraphs.forEachIndexed { index, tokens ->
+                                    val paraContext = state.rawParagraphs.getOrNull(index)
+                                    TokenizedParagraphText(
+                                        tokens = tokens,
+                                        fontSizeSp = settings.readerFontSizeSp,
+                                        lineHeightMultiplier = settings.readerLineHeightMultiplier,
+                                        onWordTap = { word -> viewModel.lookupWordOrPhrase(word, paraContext) },
+                                        onNonWordTap = { showChrome = !showChrome }
+                                    )
+                                }
+                            }
                         }
                     }
 

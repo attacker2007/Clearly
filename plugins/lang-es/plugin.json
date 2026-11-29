@@ -1,0 +1,12 @@
+{
+  "id": "clearly.lang.es",
+  "name": "Spanish Language Pack (Español)",
+  "version": "1.0.0",
+  "minAppVersion": "0.3.0",
+  "author": "Clearly Community",
+  "category": "LANGUAGE",
+  "license": "MIT",
+  "description": "Adds Spanish (Español) for Reading Studio (CEFR A1–C2) and translation.",
+  "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-es/pack.json",
+  "changelog": "1.0.0: Initial Spanish language pack."
+}

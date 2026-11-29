@@ -8,12 +8,16 @@ enum class ReadingLanguage(
 ) {
     ENGLISH("en", "English", "English"),
     JAPANESE("ja", "日本語", "Japanese"),
+    ARABIC("ar", "العربية", "Arabic", isRtl = true),
     SPANISH("es", "Español", "Spanish"),
     FRENCH("fr", "Français", "French");
 
     companion object {
         fun fromCode(code: String): ReadingLanguage =
             entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ENGLISH
+
+        fun fromCodeOrNull(code: String): ReadingLanguage? =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) }
     }
 }
 
@@ -46,6 +50,14 @@ enum class ProficiencyLevel(
     JLPT_N2("jlpt_n2", ReadingLanguage.JAPANESE, "JLPT N2", "JLPT"),
     JLPT_N1("jlpt_n1", ReadingLanguage.JAPANESE, "JLPT N1", "JLPT"),
 
+    // Arabic - CEFR
+    AR_A1("ar_a1", ReadingLanguage.ARABIC, "CEFR A1", "CEFR"),
+    AR_A2("ar_a2", ReadingLanguage.ARABIC, "CEFR A2", "CEFR"),
+    AR_B1("ar_b1", ReadingLanguage.ARABIC, "CEFR B1", "CEFR"),
+    AR_B2("ar_b2", ReadingLanguage.ARABIC, "CEFR B2", "CEFR"),
+    AR_C1("ar_c1", ReadingLanguage.ARABIC, "CEFR C1", "CEFR"),
+    AR_C2("ar_c2", ReadingLanguage.ARABIC, "CEFR C2", "CEFR"),
+
     // Spanish - CEFR / DELE
     ES_A1("es_a1", ReadingLanguage.SPANISH, "CEFR A1", "CEFR"),
     ES_A2("es_a2", ReadingLanguage.SPANISH, "CEFR A2", "CEFR"),
@@ -70,6 +82,7 @@ enum class ProficiencyLevel(
             when (language) {
                 ReadingLanguage.ENGLISH -> IELTS_7
                 ReadingLanguage.JAPANESE -> JLPT_N3
+                ReadingLanguage.ARABIC -> AR_B1
                 ReadingLanguage.SPANISH -> ES_B1
                 ReadingLanguage.FRENCH -> FR_B1
             }

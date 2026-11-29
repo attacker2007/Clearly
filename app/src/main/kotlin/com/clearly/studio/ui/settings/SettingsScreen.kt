@@ -73,6 +73,8 @@ fun SettingsScreen(
 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val storage by viewModel.storageSummary.collectAsStateWithLifecycle()
+    val enabledReadingLanguages by LanguageRegistry.enabledReadingLanguages.collectAsStateWithLifecycle()
+    val enabledUiLanguages by LanguageRegistry.enabledUiLanguages.collectAsStateWithLifecycle()
 
     var providerType by remember(settings.aiConfig.providerType) { mutableStateOf(settings.aiConfig.providerType) }
     var apiKeyInput by remember(settings.aiConfig.apiKey) { mutableStateOf(settings.aiConfig.apiKey) }
@@ -154,7 +156,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    LanguageRegistry.allUiLanguages().forEach { option ->
+                    enabledUiLanguages.forEach { option ->
                         val label = if (option.tag == LanguageRegistry.SYSTEM_UI_LANGUAGE_TAG) {
                             stringResource(R.string.settings_theme_system)
                         } else {
@@ -176,7 +178,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    ReadingLanguage.entries.forEach { lang ->
+                    enabledReadingLanguages.forEach { lang ->
                         FilterChip(
                             selected = settings.defaultLanguage == lang,
                             onClick = { viewModel.setDefaultLanguage(lang) },
@@ -195,7 +197,7 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    ReadingLanguage.entries.forEach { lang ->
+                    enabledReadingLanguages.forEach { lang ->
                         FilterChip(
                             selected = settings.mainLanguage == lang,
                             onClick = { viewModel.setMainLanguage(lang) },

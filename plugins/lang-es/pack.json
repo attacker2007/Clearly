@@ -1,0 +1,8 @@
+{
+  "packVersion": "1.0.0",
+  "code": "es",
+  "nativeName": "Español",
+  "englishName": "Spanish",
+  "isRtl": false,
+  "aiPromptInstruction": "Write in natural, idiomatic Spanish using actual UTF-8 characters (never output \\uXXXX Unicode escapes), calibrated to {level} vocabulary, grammar, and sentence complexity."
+}

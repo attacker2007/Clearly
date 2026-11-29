@@ -3,6 +3,10 @@ package com.clearly.studio.domain.plugin
 import kotlinx.serialization.Serializable
 
 object PluginIds {
+    const val LANG_JAPANESE = "clearly.lang.ja"
+    const val LANG_ARABIC = "clearly.lang.ar"
+    const val LANG_SPANISH = "clearly.lang.es"
+    const val LANG_FRENCH = "clearly.lang.fr"
     const val JMDICT_PACK = "clearly.plugin.jmdict-pack"
     const val YOMITAN_IMPORTER = "clearly.plugin.yomitan-importer"
     const val SHADOWING_TTS = "clearly.plugin.shadowing-tts"

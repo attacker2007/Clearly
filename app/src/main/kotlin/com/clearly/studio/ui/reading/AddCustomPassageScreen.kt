@@ -46,8 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
 import com.clearly.studio.data.plugin.WebArticleExtractor
+import com.clearly.studio.domain.language.LanguageRegistry
 import com.clearly.studio.domain.model.ProficiencyLevel
 import com.clearly.studio.domain.model.ReadingLanguage
 import kotlinx.coroutines.launch
@@ -64,6 +66,7 @@ fun AddCustomPassageScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val enabledLanguages by LanguageRegistry.enabledReadingLanguages.collectAsStateWithLifecycle()
 
     var title by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
@@ -72,6 +75,7 @@ fun AddCustomPassageScreen(
     var showUrlDialog by remember { mutableStateOf(false) }
     var urlInput by remember { mutableStateOf("") }
     var isFetchingUrl by remember { mutableStateOf(false) }
+    var duplicateMatch by remember { mutableStateOf<com.clearly.studio.domain.model.ReadingPassage?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -169,7 +173,7 @@ fun AddCustomPassageScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                ReadingLanguage.entries.forEach { lang ->
+                enabledLanguages.forEach { lang ->
                     FilterChip(
                         selected = language == lang,
                         onClick = {
@@ -218,8 +222,13 @@ fun AddCustomPassageScreen(
                         }
                     } else {
                         scope.launch {
-                            val id = viewModel.saveCustomPassage(title, content, language, level)
-                            onSaved(id)
+                            val existing = viewModel.findDuplicatePassage(title, content, language)
+                            if (existing != null) {
+                                duplicateMatch = existing
+                            } else {
+                                val id = viewModel.saveCustomPassage(title, content, language, level)
+                                onSaved(id)
+                            }
                         }
                     }
                 },
@@ -281,6 +290,39 @@ fun AddCustomPassageScreen(
                     onClick = { showUrlDialog = false }
                 ) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    duplicateMatch?.let { existing ->
+        AlertDialog(
+            onDismissRequest = { duplicateMatch = null },
+            title = { Text(stringResource(R.string.import_duplicate_title)) },
+            text = {
+                Text(stringResource(R.string.import_duplicate_message, existing.title))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        duplicateMatch = null
+                        onSaved(existing.id)
+                    }
+                ) {
+                    Text(stringResource(R.string.import_duplicate_open_existing))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        duplicateMatch = null
+                        scope.launch {
+                            val id = viewModel.saveCustomPassage(title, content, language, level)
+                            onSaved(id)
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.import_duplicate_save_anyway))
                 }
             }
         )

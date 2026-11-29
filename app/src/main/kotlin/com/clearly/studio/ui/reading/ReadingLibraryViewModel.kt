@@ -71,6 +71,12 @@ class ReadingLibraryViewModel(
         }
     }
 
+    suspend fun findDuplicatePassage(
+        title: String,
+        content: String,
+        language: ReadingLanguage
+    ): ReadingPassage? = readingRepository.findDuplicatePassage(title, content, language)
+
     suspend fun saveCustomPassage(
         title: String,
         content: String,

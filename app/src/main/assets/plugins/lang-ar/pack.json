@@ -1,0 +1,8 @@
+{
+  "packVersion": "1.0.0",
+  "code": "ar",
+  "nativeName": "العربية",
+  "englishName": "Arabic",
+  "isRtl": true,
+  "aiPromptInstruction": "Write in natural Modern Standard Arabic (العربية الفصحى) using actual UTF-8 Arabic script (never output \\uXXXX Unicode escapes), calibrated to {level} vocabulary and grammar complexity."
+}

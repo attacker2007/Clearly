@@ -4,10 +4,12 @@ import com.clearly.studio.domain.model.ProficiencyLevel
 import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.model.ReadingLength
 import com.clearly.studio.domain.model.TextToken
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Descriptor for a supported reading/text language.
- * Registering a new language pack makes it available to AI generation, tokenization, and the reader.
  */
 data class ReadingLanguagePack(
     val language: ReadingLanguage,
@@ -21,23 +23,38 @@ data class ReadingLanguagePack(
  */
 data class UiLanguageOption(
     val tag: String,
-    val nativeLabel: String
+    val nativeLabel: String,
+    val isRtl: Boolean = false
 )
 
 /**
  * Central registry for both text/reading languages and UI languages.
- * Add a new entry here (plus `values-<code>/strings.xml` for UI languages) to extend Clearly.
+ *
+ * English is always enabled as the built-in base language pack.
+ * Additional languages (Japanese, Arabic, Spanish, French, or community language packs)
+ * are enabled/disabled dynamically through [PluginManager], so users only see the
+ * languages they actually install and can enable multiple at once.
  */
 object LanguageRegistry {
 
     const val SYSTEM_UI_LANGUAGE_TAG = "system"
 
     private val readingPacks = LinkedHashMap<ReadingLanguage, ReadingLanguagePack>()
-    private val uiLanguages = mutableListOf(
+    private val enabledReadingSet = LinkedHashSet<ReadingLanguage>().apply {
+        add(ReadingLanguage.ENGLISH)
+    }
+
+    private val baseUiLanguages = listOf(
         UiLanguageOption(SYSTEM_UI_LANGUAGE_TAG, "System"),
-        UiLanguageOption("en", "English"),
-        UiLanguageOption("ja", "日本語")
+        UiLanguageOption("en", "English")
     )
+    private val extraUiLanguages = LinkedHashMap<String, UiLanguageOption>()
+
+    private val _enabledReadingLanguages = MutableStateFlow(enabledReadingSet.toList())
+    val enabledReadingLanguages: StateFlow<List<ReadingLanguage>> = _enabledReadingLanguages.asStateFlow()
+
+    private val _enabledUiLanguages = MutableStateFlow(baseUiLanguages)
+    val enabledUiLanguages: StateFlow<List<UiLanguageOption>> = _enabledUiLanguages.asStateFlow()
 
     init {
         registerReadingPack(
@@ -61,6 +78,17 @@ object LanguageRegistry {
                     "Write in natural Japanese using actual UTF-8 Japanese characters (never output \\uXXXX Unicode escapes), calibrated to ${level.displayLabel} vocabulary, kanji density, and grammar complexity. " +
                         "Include concise hiragana reading guides immediately after kanji words using square brackets like 漢字[かんじ] (for example: 日本語[にほんご]の学習[がくしゅう]). " +
                         "Do not include romaji or English translations inside the passage."
+                }
+            )
+        )
+        registerReadingPack(
+            ReadingLanguagePack(
+                language = ReadingLanguage.ARABIC,
+                lengthGuidance = { len ->
+                    "${len.approxWordsEn.first} to ${len.approxWordsEn.last} Arabic words"
+                },
+                promptInstruction = { level ->
+                    "Write in natural Modern Standard Arabic (العربية الفصحى) using actual UTF-8 Arabic script (never output \\uXXXX Unicode escapes), calibrated to ${level.displayLabel} vocabulary and grammar complexity."
                 }
             )
         )
@@ -103,11 +131,49 @@ object LanguageRegistry {
 
     fun allReadingPacks(): List<ReadingLanguagePack> = readingPacks.values.toList()
 
+    fun enableLanguagePack(
+        language: ReadingLanguage?,
+        uiOption: UiLanguageOption?
+    ) {
+        if (language != null) {
+            enabledReadingSet.add(language)
+        }
+        if (uiOption != null && uiOption.tag != "en" && uiOption.tag != SYSTEM_UI_LANGUAGE_TAG) {
+            extraUiLanguages[uiOption.tag.lowercase()] = uiOption
+        }
+        emitEnabled()
+    }
+
+    fun disableLanguagePack(
+        language: ReadingLanguage?,
+        uiTag: String?
+    ) {
+        if (language != null && language != ReadingLanguage.ENGLISH) {
+            enabledReadingSet.remove(language)
+        }
+        if (!uiTag.isNullOrBlank()) {
+            extraUiLanguages.remove(uiTag.lowercase())
+        }
+        emitEnabled()
+    }
+
     fun registerUiLanguage(option: UiLanguageOption) {
-        if (uiLanguages.none { it.tag.equals(option.tag, ignoreCase = true) }) {
-            uiLanguages.add(option)
+        if (option.tag != "en" && option.tag != SYSTEM_UI_LANGUAGE_TAG) {
+            extraUiLanguages[option.tag.lowercase()] = option
+            emitEnabled()
         }
     }
 
-    fun allUiLanguages(): List<UiLanguageOption> = uiLanguages.toList()
+    fun allUiLanguages(): List<UiLanguageOption> = _enabledUiLanguages.value
+
+    fun isRtlLanguageTag(tag: String): Boolean {
+        val lower = tag.lowercase()
+        if (lower == "ar" || lower == "he" || lower == "fa" || lower == "ur") return true
+        return extraUiLanguages[lower]?.isRtl == true
+    }
+
+    private fun emitEnabled() {
+        _enabledReadingLanguages.value = enabledReadingSet.toList()
+        _enabledUiLanguages.value = baseUiLanguages + extraUiLanguages.values.toList()
+    }
 }

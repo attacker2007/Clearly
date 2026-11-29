@@ -129,8 +129,29 @@ class JapaneseAndDictionaryEnhancementsTest {
     @Test
     fun registriesExposeBuiltInThemesLanguagesAndPlugins() {
         assertTrue(ThemeRegistry.all().size >= 3)
+        // Base app starts with English only (no unwanted languages enabled by default)
+        assertTrue(LanguageRegistry.enabledReadingLanguages.value.contains(ReadingLanguage.ENGLISH))
+        assertTrue(LanguageRegistry.allReadingPacks().any { it.language == ReadingLanguage.ARABIC })
+
+        // Enabling multiple language packs simultaneously exposes them for both UI & Text
+        LanguageRegistry.enableLanguagePack(
+            ReadingLanguage.JAPANESE,
+            com.clearly.studio.domain.language.UiLanguageOption("ja", "日本語")
+        )
+        LanguageRegistry.enableLanguagePack(
+            ReadingLanguage.ARABIC,
+            com.clearly.studio.domain.language.UiLanguageOption("ar", "العربية", isRtl = true)
+        )
         assertTrue(LanguageRegistry.allUiLanguages().any { it.tag == "ja" })
-        assertTrue(LanguageRegistry.allReadingPacks().any { it.language == ReadingLanguage.SPANISH })
+        assertTrue(LanguageRegistry.allUiLanguages().any { it.tag == "ar" })
+        assertTrue(LanguageRegistry.isRtlLanguageTag("ar"))
+        assertTrue(LanguageRegistry.enabledReadingLanguages.value.containsAll(
+            listOf(ReadingLanguage.ENGLISH, ReadingLanguage.JAPANESE, ReadingLanguage.ARABIC)
+        ))
+
+        // Clean up back to default
+        LanguageRegistry.disableLanguagePack(ReadingLanguage.JAPANESE, "ja")
+        LanguageRegistry.disableLanguagePack(ReadingLanguage.ARABIC, "ar")
 
         val registry = PluginRegistry()
         registry.register(

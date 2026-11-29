@@ -33,6 +33,7 @@ interface ReadingRepository {
     fun observePassages(query: String = "", bookmarkedOnly: Boolean = false): Flow<List<ReadingPassage>>
     fun observePassage(id: Long): Flow<ReadingPassage?>
     suspend fun getPassage(id: Long): ReadingPassage?
+    suspend fun findDuplicatePassage(title: String, content: String, language: ReadingLanguage): ReadingPassage? = null
     suspend fun insertPassage(passage: ReadingPassage): Long
     suspend fun renamePassage(id: Long, newTitle: String)
     suspend fun toggleBookmark(id: Long, isBookmarked: Boolean)

@@ -4,6 +4,58 @@
   "updatedAt": "2026-11-29",
   "plugins": [
     {
+      "id": "clearly.lang.ja",
+      "name": "Japanese Language Pack (日本語)",
+      "version": "1.0.0",
+      "minAppVersion": "0.3.0",
+      "author": "Clearly Community",
+      "category": "LANGUAGE",
+      "description": "Adds Japanese (日本語) for both App UI and Reading Studio (JLPT N5–N1, Furigana, Hiragana, Katakana, and Romaji).",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-ja/plugin.json",
+      "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-ja/pack.json",
+      "bundledAssetPath": "plugins/lang-ja/pack.json"
+    },
+    {
+      "id": "clearly.lang.ar",
+      "name": "Arabic Language Pack (العربية)",
+      "version": "1.0.0",
+      "minAppVersion": "0.3.0",
+      "author": "Clearly Community",
+      "category": "LANGUAGE",
+      "description": "Adds Arabic (العربية) for both App UI (full RTL layout) and Reading Studio (CEFR A1–C2).",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-ar/plugin.json",
+      "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-ar/pack.json",
+      "bundledAssetPath": "plugins/lang-ar/pack.json"
+    },
+    {
+      "id": "clearly.lang.es",
+      "name": "Spanish Language Pack (Español)",
+      "version": "1.0.0",
+      "minAppVersion": "0.3.0",
+      "author": "Clearly Community",
+      "category": "LANGUAGE",
+      "description": "Adds Spanish (Español) for Reading Studio (CEFR A1–C2) and translation.",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-es/plugin.json",
+      "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-es/pack.json",
+      "bundledAssetPath": "plugins/lang-es/pack.json"
+    },
+    {
+      "id": "clearly.lang.fr",
+      "name": "French Language Pack (Français)",
+      "version": "1.0.0",
+      "minAppVersion": "0.3.0",
+      "author": "Clearly Community",
+      "category": "LANGUAGE",
+      "description": "Adds French (Français) for Reading Studio (CEFR A1–C2) and translation.",
+      "license": "MIT",
+      "manifestUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-fr/plugin.json",
+      "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-fr/pack.json",
+      "bundledAssetPath": "plugins/lang-fr/pack.json"
+    },
+    {
       "id": "clearly.plugin.jmdict-pack",
       "name": "JMdict & Kanji Extended Pack",
       "version": "1.0.0",

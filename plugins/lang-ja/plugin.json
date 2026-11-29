@@ -1,0 +1,12 @@
+{
+  "id": "clearly.lang.ja",
+  "name": "Japanese Language Pack (日本語)",
+  "version": "1.0.0",
+  "minAppVersion": "0.3.0",
+  "author": "Clearly Community",
+  "category": "LANGUAGE",
+  "license": "MIT",
+  "description": "Adds Japanese (日本語) for both App UI and Reading Studio (JLPT N5–N1, Furigana, Hiragana, Katakana, and Romaji modes).",
+  "dataUrl": "https://raw.githubusercontent.com/attacker2007/Clearly/main/plugins/lang-ja/pack.json",
+  "changelog": "1.0.0: Initial Japanese UI + Text language pack."
+}

@@ -284,5 +284,12 @@
     <string name="plugin_backup_import_action">バックアップ復元</string>
     <string name="plugin_backup_exported">バックアップを保存しました</string>
     <string name="plugin_backup_restored">文章 %1$d 件と単語 %2$d 件を復元しました</string>
+    <string name="plugin_backup_restored_dedup">新規文章 %1$d 件（重複 %2$d 件をスキップ）と新規単語 %3$d 件を復元しました</string>
     <string name="plugin_backup_invalid">有効なClearlyバックアップファイルではありません。</string>
+
+    <!-- Duplicate Import Check -->
+    <string name="import_duplicate_title">すでに存在します</string>
+    <string name="import_duplicate_message">「%1$s」と同じタイトルまたは内容の文章がライブラリに存在します。</string>
+    <string name="import_duplicate_open_existing">既存の文章を開く</string>
+    <string name="import_duplicate_save_anyway">コピーとして保存</string>
 </resources>

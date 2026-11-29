@@ -284,5 +284,12 @@
     <string name="plugin_backup_import_action">Restore Backup</string>
     <string name="plugin_backup_exported">Backup archive exported</string>
     <string name="plugin_backup_restored">Restored %1$d passages and %2$d words</string>
+    <string name="plugin_backup_restored_dedup">Restored %1$d new passages (%2$d duplicates skipped) and %3$d new words</string>
     <string name="plugin_backup_invalid">Selected file is not a valid Clearly backup archive.</string>
+
+    <!-- Duplicate Import Check -->
+    <string name="import_duplicate_title">Already exists</string>
+    <string name="import_duplicate_message">A passage matching \"%1$s\" already exists in your library. Open the existing passage or save a copy?</string>
+    <string name="import_duplicate_open_existing">Open Existing</string>
+    <string name="import_duplicate_save_anyway">Save Copy</string>
 </resources>

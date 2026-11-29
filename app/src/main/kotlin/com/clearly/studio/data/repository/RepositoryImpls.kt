@@ -28,6 +28,7 @@ import com.clearly.studio.domain.repository.SettingsRepository
 import com.clearly.studio.domain.repository.VocabularyRepository
 import com.clearly.studio.domain.storage.MediaStorageManager
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class RecordingRepositoryImpl(
@@ -99,6 +100,21 @@ class ReadingRepositoryImpl(
         dao.observeById(id).map { it?.toDomain() }
 
     override suspend fun getPassage(id: Long): ReadingPassage? = dao.getById(id)?.toDomain()
+
+    override suspend fun findDuplicatePassage(
+        title: String,
+        content: String,
+        language: ReadingLanguage
+    ): ReadingPassage? {
+        val normTitle = title.trim()
+        val normContent = content.trim()
+        val existing = dao.observeAll().first()
+        return existing.firstOrNull { entity ->
+            (entity.languageCode.equals(language.code, ignoreCase = true) &&
+                entity.title.trim().equals(normTitle, ignoreCase = true)) ||
+                (normContent.isNotEmpty() && entity.content.trim() == normContent)
+        }?.toDomain()
+    }
 
     override suspend fun insertPassage(passage: ReadingPassage): Long =
         dao.insert(passage.toEntity())

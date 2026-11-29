@@ -137,16 +137,39 @@ fun PluginManagerScreen(
                 }.getOrNull()
                 val archive = raw?.let { AnkiAndBackupService.parseBackupJson(it, json) }
                 if (archive != null) {
-                    archive.passages.forEach { readingRepository.insertPassage(it.toDomain()) }
-                    archive.vocabulary.forEach { vocabularyRepository.saveWord(it.toDomain()) }
+                    var importedPassages = 0
+                    var skippedPassages = 0
+                    archive.passages.forEach { dto ->
+                        val domain = dto.toDomain()
+                        val existing = readingRepository.findDuplicatePassage(
+                            domain.title,
+                            domain.content,
+                            domain.language
+                        )
+                        if (existing == null) {
+                            readingRepository.insertPassage(domain)
+                            importedPassages++
+                        } else {
+                            skippedPassages++
+                        }
+                    }
+                    var importedVocab = 0
+                    archive.vocabulary.forEach { dto ->
+                        val domain = dto.toDomain()
+                        if (!vocabularyRepository.isWordSaved(domain.word, domain.language)) {
+                            vocabularyRepository.saveWord(domain)
+                            importedVocab++
+                        }
+                    }
                     if (archive.installedPlugins.isNotEmpty()) {
                         pluginManager.restoreInstalledPlugins(archive.installedPlugins)
                     }
                     snackbarHostState.showSnackbar(
                         context.getString(
-                            R.string.plugin_backup_restored,
-                            archive.passages.size,
-                            archive.vocabulary.size
+                            R.string.plugin_backup_restored_dedup,
+                            importedPassages,
+                            skippedPassages,
+                            importedVocab
                         )
                     )
                 } else {

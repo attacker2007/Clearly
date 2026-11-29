@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clearly</string>
+
+    <!-- Primary Navigation -->
+    <string name="nav_speaking">التحدث</string>
+    <string name="nav_reading">القراءة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_settings">فتح الإعدادات</string>
+    <string name="cd_search">بحث</string>
+    <string name="cd_clear_search">مسح البحث</string>
+    <string name="cd_more_options">خيارات إضافية</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_rename">إعادة تسمية</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_open_settings">فتح الإعدادات</string>
+    <string name="action_grant_permission">منح الإذن</string>
+
+    <!-- Speaking -->
+    <string name="speaking_title">التحدث</string>
+    <string name="speaking_record_audio">تسجيل صوتي</string>
+    <string name="speaking_record_video">تسجيل فيديو</string>
+    <string name="speaking_library_heading">التسجيلات</string>
+    <string name="speaking_search_hint">البحث في التسجيلات…</string>
+    <string name="speaking_sort_newest">الأحدث</string>
+    <string name="speaking_sort_oldest">الأقدم</string>
+    <string name="speaking_sort_name">الاسم</string>
+    <string name="speaking_empty_title">لا توجد تسجيلات بعد</string>
+    <string name="speaking_empty_subtitle">ابدأ جلسة صوتية أو فيديو أعلاه للتدرب والمراجعة.</string>
+    <string name="speaking_type_audio">صوت</string>
+    <string name="speaking_type_video">فيديو</string>
+    <string name="speaking_missing_file">الملف غير موجود على الجهاز</string>
+    <string name="speaking_rename_title">إعادة تسمية التسجيل</string>
+    <string name="speaking_name_label">اسم التسجيل</string>
+    <string name="speaking_delete_title">حذف التسجيل؟</string>
+    <string name="speaking_delete_message">سيؤدي هذا إلى إزالة \"%1$s\" وملفه المحلي نهائياً.</string>
+    <string name="speaking_saved_message">تم حفظ \"%1$s\"</string>
+    <string name="speaking_save_failed">تعذر التحقق من ملف التسجيل المحفوظ.</string>
+    <string name="speaking_low_storage">لا توجد مساحة تخزين كافية للتسجيل.</string>
+
+    <!-- Audio Recorder -->
+    <string name="audio_recorder_title">استوديو الصوت</string>
+    <string name="audio_status_ready">جاهز للتسجيل</string>
+    <string name="audio_status_recording">جارٍ التسجيل</string>
+    <string name="audio_status_paused">متوقف مؤقتاً</string>
+    <string name="audio_action_start">بدء</string>
+    <string name="audio_action_pause">إيقاف مؤقت</string>
+    <string name="audio_action_resume">استئناف</string>
+    <string name="audio_action_stop_save">إيقاف وحفظ</string>
+    <string name="audio_permission_rationale">مطلوب إذن الميكروفون لتسجيل صوتك محلياً.</string>
+    <string name="audio_interrupted_focus">توقف التسجيل مؤقتاً بسبب مقاطعة صوتية.</string>
+    <string name="audio_notification_channel">التسجيل الصوتي</string>
+    <string name="audio_notification_title">تسجيل الصوت</string>
+    <string name="audio_notification_paused">التسجيل الصوتي متوقف مؤقتاً</string>
+    <string name="audio_notification_text">اضغط للعودة إلى Clearly Studio</string>
+
+    <!-- Video Recorder -->
+    <string name="video_recorder_title">استوديو الفيديو</string>
+    <string name="video_permission_rationale">مطلوب إذن الكاميرا والميكروفون لتسجيل الفيديو محلياً.</string>
+    <string name="video_flip_camera">تبديل الكاميرا</string>
+    <string name="video_quality_standard">720p</string>
+    <string name="video_quality_high">1080p</string>
+    <string name="video_error_start">تعذر بدء تسجيل الكاميرا.</string>
+
+    <!-- Media Player -->
+    <string name="player_title">مراجعة</string>
+    <string name="player_play">تشغيل</string>
+    <string name="player_pause">إيقاف مؤقت</string>
+    <string name="player_rewind_10">ترجيع 10 ثوانٍ</string>
+    <string name="player_forward_10">تقديم 10 ثوانٍ</string>
+    <string name="player_file_unavailable">ملف التسجيل هذا مفقود أو غير قابل للقراءة.</string>
+    <string name="player_view_passage">عرض النص</string>
+    <string name="speaking_from_passage">النص: %1$s</string>
+
+    <!-- Reading Library -->
+    <string name="reading_title">القراءة</string>
+    <string name="reading_generate">توليد نص</string>
+    <string name="reading_add_custom">إضافة نص</string>
+    <string name="reading_vocabulary">المفردات</string>
+    <string name="reading_search_hint">البحث في النصوص…</string>
+    <string name="reading_filter_all">الكل</string>
+    <string name="reading_filter_saved">المحفوظة</string>
+    <string name="reading_empty_title">لا توجد نصوص قراءة بعد</string>
+    <string name="reading_empty_subtitle">أضف نصك الخاص أو استورد ملف .txt أو ولّد نصاً مناسباً لمستواك.</string>
+    <string name="reading_source_generated">مولّد</string>
+    <string name="reading_source_custom">مخصص</string>
+    <string name="reading_rename_title">إعادة تسمية النص</string>
+    <string name="reading_title_label">العنوان</string>
+    <string name="reading_delete_title">حذف النص؟</string>
+    <string name="reading_delete_message">حذف \"%1$s\"؟ ستبقى المفردات المحفوظة في قائمة المفردات.</string>
+    <string name="reading_bookmark">حفظ في المفضلة</string>
+    <string name="reading_unbookmark">إزالة من المفضلة</string>
+
+    <!-- Add Custom Passage -->
+    <string name="custom_passage_title">إضافة نص مخصص</string>
+    <string name="custom_passage_import_txt">استيراد ملف .txt</string>
+    <string name="custom_passage_content_label">نص القراءة</string>
+    <string name="custom_passage_content_hint">الصق أو اكتب نص القراءة هنا. يتم الحفاظ على فواصل الفقرات.</string>
+    <string name="custom_passage_language">اللغة</string>
+    <string name="custom_passage_level">مستوى الإتقان</string>
+    <string name="custom_passage_save">حفظ النص</string>
+    <string name="custom_passage_validation_error">يرجى إدخال العنوان ونص القراءة.</string>
+    <string name="custom_passage_import_error">تعذرت قراءة الملف النصي المحدد.</string>
+
+    <!-- Generate Passage -->
+    <string name="generate_title">توليد نص قراءة</string>
+    <string name="generate_online_badge">طلب ذكاء اصطناعي عبر الإنترنت</string>
+    <string name="generate_language">اللغة</string>
+    <string name="generate_level">مستوى الإتقان</string>
+    <string name="generate_length">الطول</string>
+    <string name="generate_length_short">قصير</string>
+    <string name="generate_length_medium">متوسط</string>
+    <string name="generate_length_long">طويل</string>
+    <string name="generate_topic_label">الموضوع</string>
+    <string name="generate_custom_subject_label">موضوع مخصص</string>
+    <string name="generate_custom_topic_hint">أو أدخل أي موضوع مخصص…</string>
+    <string name="generate_button">توليد النص</string>
+    <string name="generate_loading">جارٍ توليد النص…</string>
+    <string name="generate_not_configured">لم يتم إعداد مزود ذكاء اصطناعي بعد. أضف مفتاح API في الإعدادات أو استخدم النص المخصص دون إنترنت.</string>
+    <string name="generate_error_offline">يبدو أنك غير متصل بالإنترنت.</string>
+    <string name="generate_error_unauthorized">فشلت المصادقة. تحقق من مفتاح API في الإعدادات.</string>
+    <string name="generate_error_quota">تم تجاوز حصة API. يرجى المحاولة لاحقاً.</string>
+    <string name="generate_error_timeout">انتهت مهلة الطلب. يرجى المحاولة مجدداً.</string>
+    <string name="generate_error_generic">تعذر توليد نص في الوقت الحالي.</string>
+
+    <!-- Reader & Dictionary -->
+    <string name="reader_record_audio">تسجيل صوت أثناء القراءة</string>
+    <string name="reader_record_video">تسجيل فيديو أثناء القراءة</string>
+    <string name="reader_recordings_title">تسجيلات القراءة</string>
+    <string name="reader_recordings_count">%1$d تسجيلات</string>
+    <string name="reader_recordings_empty">لا توجد تسجيلات لهذا النص بعد.</string>
+    <string name="reader_recording_bar_title">استوديو القراءة الجهرية</string>
+    <string name="reader_typography">الخط والتنسيق</string>
+    <string name="reader_font_size">حجم الخط</string>
+    <string name="reader_line_spacing">تباعد الأسطر</string>
+    <string name="reader_phrase_lookup">البحث عن كلمة أو عبارة</string>
+    <string name="reader_phrase_hint">اكتب كلمة أو عبارة…</string>
+    <string name="dictionary_looking_up">جارٍ البحث…</string>
+    <string name="dictionary_not_found">لم يتم العثور على نتيجة لـ \"%1$s\".</string>
+    <string name="dictionary_offline_note">الوضع غير المتصل يبحث فقط في الذاكرة المحلية والمعاجم المدمجة.</string>
+    <string name="dictionary_synonyms">المرادفات</string>
+    <string name="dictionary_antonyms">الأضداد</string>
+    <string name="dictionary_save_vocab">حفظ في المفردات</string>
+    <string name="dictionary_saved_vocab">محفوظ في المفردات</string>
+    <string name="dictionary_source_cache">ذاكرة محلية</string>
+    <string name="dictionary_source_starter">معجم مدمج</string>
+    <string name="dictionary_source_abbreviations">اختصارات سياقية</string>
+    <string name="dictionary_source_online_en">Free Dictionary</string>
+    <string name="dictionary_source_online_ja">Jisho</string>
+    <string name="dictionary_source_wiktionary">Wiktionary</string>
+    <string name="dictionary_source_translation">ترجمة</string>
+    <string name="dictionary_source_plugin">إضافة</string>
+    <string name="dictionary_translation_label">الترجمة (%1$s)</string>
+
+    <!-- Vocabulary -->
+    <string name="vocab_title">المفردات</string>
+    <string name="vocab_search_hint">البحث في المفردات…</string>
+    <string name="vocab_filter_all">الكل</string>
+    <string name="vocab_empty_title">لا توجد مفردات محفوظة بعد</string>
+    <string name="vocab_empty_subtitle">اضغط على الكلمات أثناء القراءة للبحث عنها وحفظها هنا.</string>
+    <string name="vocab_from_passage">من: %1$s</string>
+    <string name="vocab_delete_title">حذف الكلمة؟</string>
+    <string name="vocab_delete_message">إزالة \"%1$s\" من قائمة المفردات؟</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_appearance">المظهر واللغة</string>
+    <string name="settings_theme">السمة</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_theme_palette">لوحة الألوان</string>
+    <string name="settings_ui_language">لغة التطبيق</string>
+    <string name="settings_section_reading">القراءة والمعاجم</string>
+    <string name="settings_default_language">لغة القراءة الافتراضية</string>
+    <string name="settings_main_language">اللغة الرئيسية (للترجمة)</string>
+    <string name="settings_main_language_desc">ترجمة الكلمات من لغات القراءة الأخرى إلى لغتك الرئيسية.</string>
+    <string name="settings_default_level">المستوى الافتراضي</string>
+    <string name="settings_online_dictionary">المعاجم والترجمة عبر الإنترنت</string>
+    <string name="settings_online_dictionary_desc">استخدام المعاجم المفعّلة والترجمة عبر الإنترنت عند الحاجة مع التخزين المحلي.</string>
+    <string name="settings_dictionaries_active">المعاجم المفعّلة</string>
+    <string name="settings_dictionaries_active_desc">فعّل عدة معاجم معاً لمقارنة التعريفات.</string>
+    <string name="settings_dictionary_default">المعجم الافتراضي</string>
+    <string name="settings_section_recording">التسجيل</string>
+    <string name="settings_video_quality">جودة الفيديو</string>
+    <string name="settings_section_ai">توليد النصوص بالذكاء الاصطناعي (اختياري)</string>
+    <string name="settings_section_storage">التخزين المحلي</string>
+    <string name="settings_clear_dict_cache">مسح ذاكرة المعاجم</string>
+    <string name="settings_section_plugins">الإضافات وحزم اللغات</string>
+    <string name="settings_plugins_desc">نزّل وفعّل حزم اللغات والإضافات الاختيارية وحدّث كل منها بشكل مستقل.</string>
+    <string name="settings_manage_plugins">إدارة الإضافات وحزم اللغات</string>
+    <string name="settings_section_about">حول التطبيق</string>
+    <string name="settings_about_version">Clearly Studio v%1$s</string>
+    <string name="settings_about_privacy">محلي أولاً. بدون حسابات، بدون تحليلات، وبدون رفع تلقائي.</string>
+
+    <!-- Plugins & Duplicate Check -->
+    <string name="plugins_manager_title">مدير الإضافات</string>
+    <string name="plugins_manager_subtitle">كل إضافة أو حزمة لغة اختيارية ولها إصدار مستقل ويمكن تحديثها منفردة أو إضافتها عبر رابط.</string>
+    <string name="plugins_check_updates">التحقق من التحديثات</string>
+    <string name="plugins_add_url">إضافة رابط مجتمع</string>
+    <string name="plugins_add_url_desc">الصق رابط catalog.json أو plugin.json لإضافة لغة أو ميزة جديدة.</string>
+    <string name="plugins_install">تثبيت</string>
+    <string name="plugins_uninstall">إزالة</string>
+    <string name="plugins_update_to">تحديث إلى v%1$s</string>
+    <string name="plugins_updates_found">تتوفر %1$d تحديثات</string>
+    <string name="plugins_up_to_date">جميع الإضافات محدّثة</string>
+    <string name="plugins_installed_toast">تم تثبيت %1$s v%2$s</string>
+    <string name="plugins_uninstalled_toast">تمت إزالة %1$s</string>
+    <string name="plugin_tts_listen">استماع (TTS)</string>
+    <string name="plugin_tts_stop">إيقاف</string>
+    <string name="plugin_article_import_button">استيراد من رابط ويب</string>
+    <string name="plugin_article_import_title">استيراد مقال ويب</string>
+    <string name="plugin_article_import_action">جلب</string>
+    <string name="plugin_article_import_failed">تعذر استخراج النص من هذا الرابط.</string>
+    <string name="plugin_anki_export">تصدير Anki TSV</string>
+    <string name="plugin_anki_exported">تم تصدير %1$d كلمة لـ Anki</string>
+    <string name="plugin_anki_flashcards">بطاقات المراجعة</string>
+    <string name="plugin_anki_reveal">إظهار المعنى</string>
+    <string name="plugin_anki_next">التالي</string>
+    <string name="plugin_glossary_import_action">استيراد معجم</string>
+    <string name="plugin_glossary_imported">تم استيراد %1$d مدخل</string>
+    <string name="plugin_backup_export_action">تصدير نسخة احتياطية</string>
+    <string name="plugin_backup_import_action">استعادة نسخة احتياطية</string>
+    <string name="plugin_backup_exported">تم تصدير النسخة الاحتياطية</string>
+    <string name="plugin_backup_restored">تمت استعادة %1$d نص و %2$d كلمة</string>
+    <string name="plugin_backup_restored_dedup">تمت استعادة %1$d نص جديد (تم تخطي %2$d مكرر) و %3$d كلمة جديدة</string>
+    <string name="plugin_backup_invalid">الملف المحدد ليس نسخة احتياطية صالحة.</string>
+    <string name="import_duplicate_title">موجود بالفعل</string>
+    <string name="import_duplicate_message">يوجد نص مطابق لـ \"%1$s\" بالفعل في مكتبتك. هل تريد فتح النص الموجود أم حفظ نسخة؟</string>
+    <string name="import_duplicate_open_existing">فتح الموجود</string>
+    <string name="import_duplicate_save_anyway">حفظ نسخة</string>
+</resources>

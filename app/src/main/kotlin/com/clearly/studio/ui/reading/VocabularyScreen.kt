@@ -74,6 +74,7 @@ fun VocabularyScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val enabledLanguages by com.clearly.studio.domain.language.LanguageRegistry.enabledReadingLanguages.collectAsStateWithLifecycle()
     var deletingTarget by remember { mutableStateOf<VocabularyItem?>(null) }
     var showFlashcards by remember { mutableStateOf(false) }
 
@@ -175,7 +176,7 @@ fun VocabularyScreen(
                         onClick = { viewModel.setLanguageFilter(null) },
                         label = { Text(stringResource(R.string.vocab_filter_all)) }
                     )
-                    ReadingLanguage.entries.forEach { lang ->
+                    enabledLanguages.forEach { lang ->
                         FilterChip(
                             selected = state.selectedLanguage == lang,
                             onClick = { viewModel.setLanguageFilter(lang) },

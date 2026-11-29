@@ -1,0 +1,8 @@
+{
+  "packVersion": "1.0.0",
+  "code": "fr",
+  "nativeName": "Français",
+  "englishName": "French",
+  "isRtl": false,
+  "aiPromptInstruction": "Write in natural, idiomatic French using actual UTF-8 characters (never output \\uXXXX Unicode escapes), calibrated to {level} vocabulary, grammar, and sentence complexity."
+}

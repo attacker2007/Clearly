@@ -1,0 +1,8 @@
+{
+  "packVersion": "1.0.0",
+  "code": "ja",
+  "nativeName": "日本語",
+  "englishName": "Japanese",
+  "isRtl": false,
+  "aiPromptInstruction": "Write in natural Japanese using actual UTF-8 Japanese characters (never output \\uXXXX Unicode escapes), calibrated to {level} vocabulary, kanji density, and grammar complexity. Include concise hiragana reading guides immediately after kanji words using square brackets like 漢字[かんじ]. Do not include romaji or English translations inside the passage."
+}

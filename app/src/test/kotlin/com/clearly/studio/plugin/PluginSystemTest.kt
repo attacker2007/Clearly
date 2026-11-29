@@ -182,4 +182,23 @@ class PluginSystemTest {
         assertEquals(1, parsed.vocabulary.size)
         assertEquals("Sample", parsed.passages.first().title)
     }
+
+    @Test
+    fun languagePackLoaderParsesRtlArabicPack() {
+        val raw = """
+            {
+              "packVersion": "1.0.0",
+              "code": "ar",
+              "nativeName": "العربية",
+              "englishName": "Arabic",
+              "isRtl": true,
+              "aiPromptInstruction": "Write in natural Modern Standard Arabic calibrated to {level}."
+            }
+        """.trimIndent()
+        val parsed = com.clearly.studio.data.plugin.LanguagePackLoader.parse(raw, json)
+        assertNotNull(parsed)
+        assertEquals(ReadingLanguage.ARABIC, parsed!!.readingLanguage)
+        assertTrue(parsed.uiOption.isRtl)
+        assertEquals("العربية", parsed.uiOption.nativeLabel)
+    }
 }

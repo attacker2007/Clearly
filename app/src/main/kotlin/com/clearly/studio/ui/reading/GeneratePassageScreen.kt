@@ -56,6 +56,7 @@ fun GeneratePassageScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val enabledLanguages by com.clearly.studio.domain.language.LanguageRegistry.enabledReadingLanguages.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.generatedPassageId) {
         state.generatedPassageId?.let { id ->
@@ -149,7 +150,7 @@ fun GeneratePassageScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                ReadingLanguage.entries.forEach { lang ->
+                enabledLanguages.forEach { lang ->
                     FilterChip(
                         selected = state.language == lang,
                         onClick = { viewModel.selectLanguage(lang) },

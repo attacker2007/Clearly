@@ -1,6 +1,7 @@
 package com.clearly.studio.data.plugin
 
 import android.content.Context
+import com.clearly.studio.domain.language.LanguageRegistry
 import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.plugin.InstalledPluginRecord
 import com.clearly.studio.domain.plugin.ManagedPluginState
@@ -42,6 +43,7 @@ class PluginManager(
     private val catalogById = LinkedHashMap<String, PluginManifest>()
 
     private val activeThemeIdsByPlugin = mutableMapOf<String, List<String>>()
+    private val activeLanguageByPlugin = mutableMapOf<String, Pair<ReadingLanguage?, String>>()
     private val dynamicDictionaryProviders = LinkedHashMap<String, DataPackDictionaryProvider>()
 
     private val _plugins = MutableStateFlow<List<ManagedPluginState>>(emptyList())
@@ -251,6 +253,14 @@ class PluginManager(
     private fun activatePlugin(record: InstalledPluginRecord) {
         val id = record.id
         when {
+            record.manifest.category.equals("LANGUAGE", ignoreCase = true) -> {
+                val raw = readPluginDataText(record) ?: return
+                val parsed = LanguagePackLoader.parse(raw, json) ?: return
+                parsed.readingPackOverride?.let(LanguageRegistry::registerReadingPack)
+                LanguageRegistry.enableLanguagePack(parsed.readingLanguage, parsed.uiOption)
+                activeLanguageByPlugin[id] = parsed.readingLanguage to parsed.code
+            }
+
             id == PluginIds.COMMUNITY_THEMES || record.manifest.category.equals("THEMES", ignoreCase = true) -> {
                 val raw = readPluginDataText(record) ?: return
                 val palettes = ThemePackLoader.parsePalettes(raw, json)
@@ -278,6 +288,9 @@ class PluginManager(
     }
 
     private fun deactivatePlugin(pluginId: String) {
+        activeLanguageByPlugin.remove(pluginId)?.let { (lang, tag) ->
+            LanguageRegistry.disableLanguagePack(lang, tag)
+        }
         activeThemeIdsByPlugin.remove(pluginId)?.forEach(ThemeRegistry::unregister)
         dynamicDictionaryProviders.remove(pluginId)
         if (pluginId == PluginIds.YOMITAN_IMPORTER) {
