@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
 import com.clearly.studio.domain.model.AudioRecordingState
 import com.clearly.studio.domain.model.RecorderStatus
@@ -78,11 +79,14 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioRecorderScreen(
+    guidanceViewModel: SpeakingGuidanceViewModel,
+    onOpenSettings: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val guidanceState by guidanceViewModel.uiState.collectAsStateWithLifecycle()
 
     var hasAudioPermission by remember {
         mutableStateOf(
@@ -211,6 +215,12 @@ fun AudioRecorderScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                SpeakingGuidanceRecorderPanel(
+                    viewModel = guidanceViewModel,
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
@@ -293,7 +303,8 @@ fun AudioRecorderScreen(
                             Button(
                                 onClick = {
                                     scope.launch {
-                                        val saved = boundService?.stopAndSave(recordingName)
+                                        val finalName = recordingName.trim().ifEmpty { guidanceState.guidance?.title.orEmpty() }
+                                        val saved = boundService?.stopAndSave(finalName)
                                         if (saved != null) {
                                             recordingName = ""
                                             snackbarHostState.showSnackbar(
@@ -331,7 +342,8 @@ fun AudioRecorderScreen(
                             Button(
                                 onClick = {
                                     scope.launch {
-                                        val saved = boundService?.stopAndSave(recordingName)
+                                        val finalName = recordingName.trim().ifEmpty { guidanceState.guidance?.title.orEmpty() }
+                                        val saved = boundService?.stopAndSave(finalName)
                                         if (saved != null) {
                                             recordingName = ""
                                             snackbarHostState.showSnackbar(

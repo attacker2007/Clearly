@@ -13,9 +13,12 @@ import com.clearly.studio.domain.model.ThemeMode
 import com.clearly.studio.domain.model.VideoQualityPreset
 import com.clearly.studio.domain.provider.ContentGenerationProvider
 import com.clearly.studio.domain.provider.GeneratedPassagePayload
+import com.clearly.studio.domain.provider.GeneratedSpeakingGuidancePayload
 import com.clearly.studio.domain.provider.GenerationErrorReason
 import com.clearly.studio.domain.provider.GenerationRequest
 import com.clearly.studio.domain.provider.GenerationResult
+import com.clearly.studio.domain.provider.SpeakingGuidanceRequest
+import com.clearly.studio.domain.provider.SpeakingGuidanceResult
 import com.clearly.studio.domain.repository.ReadingRepository
 import com.clearly.studio.domain.repository.RecordingRepository
 import com.clearly.studio.domain.repository.SettingsRepository
@@ -24,6 +27,7 @@ import com.clearly.studio.domain.storage.MediaStorageManager
 import com.clearly.studio.domain.storage.PreparedMediaOutput
 import com.clearly.studio.ui.reading.GeneratePassageViewModel
 import com.clearly.studio.ui.reading.ReadingLibraryViewModel
+import com.clearly.studio.ui.speaking.SpeakingGuidanceViewModel
 import com.clearly.studio.ui.speaking.SpeakingViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -158,6 +162,91 @@ class ViewModelsTest {
         vm.removeSavedTopic("Embedded Linux")
         advanceUntilIdle()
         assertEquals(listOf(AppSettings.DEFAULT_TOPIC), vm.uiState.value.savedTopics)
+    }
+
+    @Test
+    fun speakingGuidanceViewModelGeneratesWithAndWithoutTopic() = runTest {
+        val capturedRequests = mutableListOf<SpeakingGuidanceRequest>()
+        val settingsRepo = FakeSettingsRepository(
+            AppSettings(
+                defaultLanguage = ReadingLanguage.ENGLISH,
+                defaultEnglishLevel = ProficiencyLevel.IELTS_7,
+                defaultJapaneseLevel = ProficiencyLevel.JLPT_N2,
+                aiConfig = AiProviderConfig(apiKey = "test-key")
+            )
+        )
+        val provider = object : ContentGenerationProvider {
+            override val providerName = "Fake"
+            override suspend fun generatePassage(request: GenerationRequest, config: AiProviderConfig) =
+                GenerationResult.Error(GenerationErrorReason.NOT_CONFIGURED)
+
+            override suspend fun generateSpeakingGuidance(
+                request: SpeakingGuidanceRequest,
+                config: AiProviderConfig
+            ): SpeakingGuidanceResult {
+                capturedRequests.add(request)
+                return SpeakingGuidanceResult.Success(
+                    GeneratedSpeakingGuidancePayload(
+                        title = "Bystander Effect in Daily Life",
+                        prompt = "Describe a moment when responsibility felt shared.",
+                        talkingPoints = listOf("Set the scene", "What surprised you")
+                    )
+                )
+            }
+        }
+
+        val vm = SpeakingGuidanceViewModel(provider, settingsRepo)
+        advanceUntilIdle()
+
+        // Blank topic forwards null
+        vm.setTopicInput("   ")
+        vm.generate()
+        advanceUntilIdle()
+
+        assertNull(capturedRequests.last().topic)
+        assertEquals("Bystander Effect in Daily Life", vm.uiState.value.guidance?.title)
+        assertEquals(2, vm.uiState.value.guidance?.talkingPoints?.size)
+
+        // Optional topic is trimmed and forwarded
+        vm.setTopicInput("  Psychology  ")
+        vm.generate()
+        advanceUntilIdle()
+        assertEquals("Psychology", capturedRequests.last().topic)
+
+        // Switching language picks the default proficiency for that language
+        vm.selectLanguage(ReadingLanguage.JAPANESE)
+        advanceUntilIdle()
+        assertEquals(ReadingLanguage.JAPANESE, vm.uiState.value.language)
+        assertEquals(ProficiencyLevel.JLPT_N2, vm.uiState.value.level)
+
+        vm.clearGuidance()
+        assertNull(vm.uiState.value.guidance)
+        assertNull(vm.uiState.value.errorReason)
+    }
+
+    @Test
+    fun speakingGuidanceViewModelSurfacesProviderErrors() = runTest {
+        val settingsRepo = FakeSettingsRepository(
+            AppSettings(aiConfig = AiProviderConfig(apiKey = "test-key"))
+        )
+        val provider = object : ContentGenerationProvider {
+            override val providerName = "Fake"
+            override suspend fun generatePassage(request: GenerationRequest, config: AiProviderConfig) =
+                GenerationResult.Error(GenerationErrorReason.OFFLINE)
+
+            override suspend fun generateSpeakingGuidance(
+                request: SpeakingGuidanceRequest,
+                config: AiProviderConfig
+            ) = SpeakingGuidanceResult.Error(GenerationErrorReason.OFFLINE)
+        }
+
+        val vm = SpeakingGuidanceViewModel(provider, settingsRepo)
+        advanceUntilIdle()
+        vm.generate()
+        advanceUntilIdle()
+
+        assertEquals(GenerationErrorReason.OFFLINE, vm.uiState.value.errorReason)
+        assertNull(vm.uiState.value.guidance)
     }
 
     private class FakeRecordingRepository : RecordingRepository {

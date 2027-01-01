@@ -47,3 +47,12 @@ data class AudioRecordingState(
     val interruptedReason: String? = null,
     val errorMessage: String? = null
 )
+
+data class SpeakingGuidance(
+    val title: String,
+    val prompt: String,
+    val talkingPoints: List<String>,
+    val language: ReadingLanguage,
+    val proficiencyLevel: ProficiencyLevel,
+    val topicInput: String? = null
+)

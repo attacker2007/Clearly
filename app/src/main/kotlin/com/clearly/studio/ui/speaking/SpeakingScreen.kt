@@ -66,6 +66,7 @@ import com.clearly.studio.ui.common.formatFileSize
 @Composable
 fun SpeakingScreen(
     viewModel: SpeakingViewModel,
+    guidanceViewModel: SpeakingGuidanceViewModel,
     onOpenAudioRecorder: () -> Unit,
     onOpenVideoRecorder: () -> Unit,
     onOpenPlayer: (Long) -> Unit,
@@ -124,6 +125,13 @@ fun SpeakingScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+
+            item {
+                SpeakingGuidanceCard(
+                    viewModel = guidanceViewModel,
+                    onOpenSettings = onOpenSettings
+                )
             }
 
             item {

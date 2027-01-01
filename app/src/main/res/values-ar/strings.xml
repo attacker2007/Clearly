@@ -44,6 +44,24 @@
     <string name="speaking_save_failed">تعذر التحقق من ملف التسجيل المحفوظ.</string>
     <string name="speaking_low_storage">لا توجد مساحة تخزين كافية للتسجيل.</string>
 
+    <!-- Speaking Practice Guidance -->
+    <string name="speaking_guidance_title">إرشادات التحدث</string>
+    <string name="speaking_guidance_subtitle">موضوع ونقاط للتحدث بالذكاء الاصطناعي</string>
+    <string name="speaking_guidance_topic_label">الموضوع (اختياري)</string>
+    <string name="speaking_guidance_topic_hint">مثال: علم النفس، السفر — أو اتركه فارغاً</string>
+    <string name="speaking_guidance_generate">توليد موضوع للتحدث</string>
+    <string name="speaking_guidance_regenerate">موضوع جديد</string>
+    <string name="speaking_guidance_loading">جارٍ توليد الموضوع…</string>
+    <string name="speaking_guidance_points_heading">نقاط للحديث</string>
+    <string name="speaking_guidance_clear">مسح</string>
+    <string name="speaking_guidance_need_idea">هل تحتاج موضوعاً للحديث عنه؟</string>
+    <string name="speaking_guidance_toggle">إظهار أو إخفاء إرشادات التحدث</string>
+    <string name="speaking_guidance_expand">توسيع إرشادات التحدث</string>
+    <string name="speaking_guidance_collapse">طي إرشادات التحدث</string>
+    <string name="speaking_guidance_not_configured">أضف مزود ذكاء اصطناعي في الإعدادات لتوليد مواضيع للتحدث.</string>
+    <string name="speaking_guidance_error_generic">تعذر توليد إرشادات التحدث حالياً.</string>
+    <string name="speaking_guidance_clear_topic">مسح الموضوع</string>
+
     <!-- Audio Recorder -->
     <string name="audio_recorder_title">استوديو الصوت</string>
     <string name="audio_status_ready">جاهز للتسجيل</string>

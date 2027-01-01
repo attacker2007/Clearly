@@ -44,6 +44,24 @@
     <string name="speaking_save_failed">Could not verify saved recording file.</string>
     <string name="speaking_low_storage">Not enough free storage space to record.</string>
 
+    <!-- Speaking Practice Guidance -->
+    <string name="speaking_guidance_title">Practice Guidance</string>
+    <string name="speaking_guidance_subtitle">AI speaking topic &amp; talking points</string>
+    <string name="speaking_guidance_topic_label">Topic (optional)</string>
+    <string name="speaking_guidance_topic_hint">e.g. Psychology, Travel — or leave blank</string>
+    <string name="speaking_guidance_generate">Generate Prompt</string>
+    <string name="speaking_guidance_regenerate">New Prompt</string>
+    <string name="speaking_guidance_loading">Generating prompt…</string>
+    <string name="speaking_guidance_points_heading">Talking points</string>
+    <string name="speaking_guidance_clear">Clear</string>
+    <string name="speaking_guidance_need_idea">Need something to talk about?</string>
+    <string name="speaking_guidance_toggle">Toggle speaking guidance</string>
+    <string name="speaking_guidance_expand">Expand practice guidance</string>
+    <string name="speaking_guidance_collapse">Collapse practice guidance</string>
+    <string name="speaking_guidance_not_configured">Configure an AI provider in Settings to generate speaking prompts.</string>
+    <string name="speaking_guidance_error_generic">Could not generate speaking guidance right now.</string>
+    <string name="speaking_guidance_clear_topic">Clear topic</string>
+
     <!-- Audio Recorder -->
     <string name="audio_recorder_title">Audio Studio</string>
     <string name="audio_status_ready">Ready to record</string>

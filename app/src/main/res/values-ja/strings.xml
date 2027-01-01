@@ -44,6 +44,24 @@
     <string name="speaking_save_failed">保存されたファイルを確認できませんでした。</string>
     <string name="speaking_low_storage">空き容量が不足しているため録音できません。</string>
 
+    <!-- Speaking Practice Guidance -->
+    <string name="speaking_guidance_title">スピーキングガイド</string>
+    <string name="speaking_guidance_subtitle">AIが話すトピックとポイントを提案</string>
+    <string name="speaking_guidance_topic_label">トピック（任意）</string>
+    <string name="speaking_guidance_topic_hint">例：心理学、旅行（空欄でも可）</string>
+    <string name="speaking_guidance_generate">トピックを生成</string>
+    <string name="speaking_guidance_regenerate">別のトピック</string>
+    <string name="speaking_guidance_loading">トピックを生成中…</string>
+    <string name="speaking_guidance_points_heading">話すポイント</string>
+    <string name="speaking_guidance_clear">クリア</string>
+    <string name="speaking_guidance_need_idea">話すテーマが必要ですか？</string>
+    <string name="speaking_guidance_toggle">スピーキングガイドを表示/非表示</string>
+    <string name="speaking_guidance_expand">ガイドを展開</string>
+    <string name="speaking_guidance_collapse">ガイドを折りたたむ</string>
+    <string name="speaking_guidance_not_configured">設定画面でAIプロバイダーを設定すると、スピーキングのテーマを生成できます。</string>
+    <string name="speaking_guidance_error_generic">現在スピーキングガイドを生成できませんでした。</string>
+    <string name="speaking_guidance_clear_topic">トピックをクリア</string>
+
     <!-- Audio Recorder -->
     <string name="audio_recorder_title">音声スタジオ</string>
     <string name="audio_status_ready">録音準備完了</string>

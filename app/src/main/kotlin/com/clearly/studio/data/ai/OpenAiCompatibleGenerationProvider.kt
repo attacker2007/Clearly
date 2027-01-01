@@ -2,12 +2,13 @@ package com.clearly.studio.data.ai
 
 import com.clearly.studio.domain.model.AiProviderConfig
 import com.clearly.studio.domain.model.AiProviderType
-import com.clearly.studio.domain.model.ReadingLanguage
 import com.clearly.studio.domain.provider.ContentGenerationProvider
 import com.clearly.studio.domain.provider.GeneratedPassagePayload
 import com.clearly.studio.domain.provider.GenerationErrorReason
 import com.clearly.studio.domain.provider.GenerationRequest
 import com.clearly.studio.domain.provider.GenerationResult
+import com.clearly.studio.domain.provider.SpeakingGuidanceRequest
+import com.clearly.studio.domain.provider.SpeakingGuidanceResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -34,16 +35,51 @@ class OpenAiCompatibleGenerationProvider(
 
     override val providerName: String = "OpenAI-Compatible"
 
+    private sealed interface RawHttpResult {
+        data class Success(val body: String) : RawHttpResult
+        data class Failure(
+            val reason: GenerationErrorReason,
+            val details: String? = null
+        ) : RawHttpResult
+    }
+
     override suspend fun generatePassage(
         request: GenerationRequest,
         config: AiProviderConfig
     ): GenerationResult = withContext(Dispatchers.IO) {
+        val systemPrompt =
+            "You are an expert language educator and technical writer. " +
+                "Always respond with a valid JSON object containing exactly two string fields: \"title\" and \"content\"."
+        when (val raw = executeChatCompletion(systemPrompt, buildPrompt(request), config)) {
+            is RawHttpResult.Success -> parseResponse(raw.body, request.topic)
+            is RawHttpResult.Failure -> GenerationResult.Error(raw.reason, raw.details)
+        }
+    }
+
+    override suspend fun generateSpeakingGuidance(
+        request: SpeakingGuidanceRequest,
+        config: AiProviderConfig
+    ): SpeakingGuidanceResult = withContext(Dispatchers.IO) {
+        val systemPrompt =
+            "You are an expert speaking coach and language educator. " +
+                "Always respond with a valid JSON object containing exactly three fields: \"title\" (string), \"prompt\" (string), and \"talkingPoints\" (array of strings)."
+        when (val raw = executeChatCompletion(systemPrompt, buildSpeakingGuidancePrompt(request), config)) {
+            is RawHttpResult.Success -> parseSpeakingGuidanceResponse(raw.body)
+            is RawHttpResult.Failure -> SpeakingGuidanceResult.Error(raw.reason, raw.details)
+        }
+    }
+
+    private fun executeChatCompletion(
+        systemPrompt: String,
+        userPrompt: String,
+        config: AiProviderConfig
+    ): RawHttpResult {
         val baseUrl = config.openAiBaseUrl.trim().trimEnd('/')
         val apiKey = config.openAiApiKey.trim()
         val model = config.openAiModelName.trim()
 
         if (baseUrl.isBlank() || apiKey.isBlank() || model.isBlank()) {
-            return@withContext GenerationResult.Error(GenerationErrorReason.NOT_CONFIGURED)
+            return RawHttpResult.Failure(GenerationErrorReason.NOT_CONFIGURED)
         }
 
         val endpoint = if (baseUrl.endsWith("/chat/completions")) {
@@ -52,22 +88,17 @@ class OpenAiCompatibleGenerationProvider(
             "$baseUrl/chat/completions"
         }
 
-        val prompt = buildPrompt(request)
         val bodyJson = buildJsonObject {
             put("model", model)
-            put("temperature", 0.7)
+            put("temperature", 0.85)
             put("messages", buildJsonArray {
                 add(buildJsonObject {
                     put("role", "system")
-                    put(
-                        "content",
-                        "You are an expert language educator and technical writer. " +
-                            "Always respond with a valid JSON object containing exactly two string fields: \"title\" and \"content\"."
-                    )
+                    put("content", systemPrompt)
                 })
                 add(buildJsonObject {
                     put("role", "user")
-                    put("content", prompt)
+                    put("content", userPrompt)
                 })
             })
         }.toString()
@@ -80,52 +111,55 @@ class OpenAiCompatibleGenerationProvider(
             .post(bodyJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
 
-        try {
+        return try {
             httpClient.newCall(httpRequest).execute().use { response ->
                 val rawBody = response.body?.string().orEmpty()
                 when (response.code) {
-                    in 200..299 -> parseResponse(rawBody, request.topic)
-                    401, 403 -> GenerationResult.Error(
+                    in 200..299 -> RawHttpResult.Success(rawBody)
+                    401, 403 -> RawHttpResult.Failure(
                         GenerationErrorReason.UNAUTHORIZED,
                         "HTTP ${response.code}"
                     )
-                    429 -> GenerationResult.Error(
+                    429 -> RawHttpResult.Failure(
                         GenerationErrorReason.QUOTA_EXCEEDED,
                         "HTTP 429"
                     )
-                    else -> GenerationResult.Error(
+                    else -> RawHttpResult.Failure(
                         GenerationErrorReason.NETWORK_ERROR,
                         "HTTP ${response.code}"
                     )
                 }
             }
         } catch (_: SocketTimeoutException) {
-            GenerationResult.Error(GenerationErrorReason.TIMEOUT)
+            RawHttpResult.Failure(GenerationErrorReason.TIMEOUT)
         } catch (_: UnknownHostException) {
-            GenerationResult.Error(GenerationErrorReason.OFFLINE)
+            RawHttpResult.Failure(GenerationErrorReason.OFFLINE)
         } catch (e: IOException) {
-            GenerationResult.Error(GenerationErrorReason.NETWORK_ERROR, e.localizedMessage)
+            RawHttpResult.Failure(GenerationErrorReason.NETWORK_ERROR, e.localizedMessage)
         } catch (e: Exception) {
-            GenerationResult.Error(GenerationErrorReason.INVALID_RESPONSE, e.localizedMessage)
+            RawHttpResult.Failure(GenerationErrorReason.INVALID_RESPONSE, e.localizedMessage)
         }
     }
 
-    internal fun buildPrompt(request: GenerationRequest): String {
-        val pack = com.clearly.studio.domain.language.LanguageRegistry.getReadingPack(request.language)
-        val lengthGuidance = pack.lengthGuidance(request.length)
-        val languageInstruction = pack.promptInstruction(request.proficiencyLevel)
+    internal fun buildPrompt(request: GenerationRequest): String =
+        AiPromptBuilder.buildReadingPassagePrompt(request)
 
-        return """
-            Create a single, informative, well-structured reading passage on the subject: "${request.topic}".
-            $languageInstruction
-            Target length: $lengthGuidance.
-            Requirements:
-            - Prioritize factual accuracy and explain technical terminology clearly for the target level.
-            - Always write actual UTF-8 characters directly; never emit \uXXXX Unicode escape sequences.
-            - Use clear paragraph breaks separated by blank lines (\n\n).
-            - Avoid generic filler or meta commentary.
-            - Return ONLY a JSON object with fields "title" and "content".
-        """.trimIndent()
+    internal fun buildSpeakingGuidancePrompt(request: SpeakingGuidanceRequest): String =
+        AiPromptBuilder.buildSpeakingGuidancePrompt(request)
+
+    internal fun parseSpeakingGuidanceResponse(rawBody: String): SpeakingGuidanceResult {
+        val root = runCatching { json.parseToJsonElement(rawBody) }.getOrNull() as? JsonObject
+            ?: return SpeakingGuidanceResult.Error(GenerationErrorReason.INVALID_RESPONSE)
+
+        val messageContent = root["choices"]?.jsonArray
+            ?.firstOrNull()?.jsonObject
+            ?.get("message")?.jsonObject
+            ?.get("content")?.jsonPrimitive?.contentOrNull
+            ?: return SpeakingGuidanceResult.Error(GenerationErrorReason.INVALID_RESPONSE)
+
+        val payload = AiPromptBuilder.parseSpeakingGuidanceJson(messageContent, json)
+            ?: return SpeakingGuidanceResult.Error(GenerationErrorReason.INVALID_RESPONSE)
+        return SpeakingGuidanceResult.Success(payload)
     }
 
     internal fun parseResponse(rawBody: String, fallbackTopic: String): GenerationResult {
@@ -179,5 +213,13 @@ class CompositeContentGenerationProvider(
     ): GenerationResult = when (config.providerType) {
         AiProviderType.GEMINI -> geminiProvider.generatePassage(request, config)
         AiProviderType.OPENAI_COMPATIBLE -> openAiProvider.generatePassage(request, config)
+    }
+
+    override suspend fun generateSpeakingGuidance(
+        request: SpeakingGuidanceRequest,
+        config: AiProviderConfig
+    ): SpeakingGuidanceResult = when (config.providerType) {
+        AiProviderType.GEMINI -> geminiProvider.generateSpeakingGuidance(request, config)
+        AiProviderType.OPENAI_COMPATIBLE -> openAiProvider.generateSpeakingGuidance(request, config)
     }
 }

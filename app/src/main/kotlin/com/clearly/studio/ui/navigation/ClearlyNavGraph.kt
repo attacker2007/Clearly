@@ -56,6 +56,7 @@ import com.clearly.studio.ui.settings.SettingsScreen
 import com.clearly.studio.ui.settings.SettingsViewModel
 import com.clearly.studio.ui.speaking.AudioRecorderScreen
 import com.clearly.studio.ui.speaking.MediaPlayerScreen
+import com.clearly.studio.ui.speaking.SpeakingGuidanceViewModel
 import com.clearly.studio.ui.speaking.SpeakingScreen
 import com.clearly.studio.ui.speaking.SpeakingViewModel
 import com.clearly.studio.ui.speaking.VideoRecorderScreen
@@ -91,6 +92,14 @@ fun ClearlyNavGraph(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val enabledPlugins by container.pluginManager.enabledPluginIds.collectAsStateWithLifecycle()
+    val speakingGuidanceViewModel: SpeakingGuidanceViewModel = viewModel(
+        factory = simpleFactory {
+            SpeakingGuidanceViewModel(
+                generationProvider = container.contentGenerationProvider,
+                settingsRepository = container.settingsRepository
+            )
+        }
+    )
 
     val showTopLevelNav = currentRoute == Routes.SPEAKING || currentRoute == Routes.READING
     val useNavigationRail = LocalConfiguration.current.screenWidthDp >= 600
@@ -171,6 +180,7 @@ fun ClearlyNavGraph(
                 )
                 SpeakingScreen(
                     viewModel = vm,
+                    guidanceViewModel = speakingGuidanceViewModel,
                     onOpenAudioRecorder = { navController.navigate(Routes.AUDIO_RECORDER) },
                     onOpenVideoRecorder = { navController.navigate(Routes.videoRecorder()) },
                     onOpenPlayer = { id -> navController.navigate(Routes.mediaPlayer(id)) },
@@ -179,7 +189,11 @@ fun ClearlyNavGraph(
             }
 
             composable(Routes.AUDIO_RECORDER) {
-                AudioRecorderScreen(onBack = { navController.popBackStack() })
+                AudioRecorderScreen(
+                    guidanceViewModel = speakingGuidanceViewModel,
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             composable(
@@ -209,6 +223,8 @@ fun ClearlyNavGraph(
                     speakingViewModel = vm,
                     initialQuality = settings.videoQuality,
                     passage = linkedPassage,
+                    guidanceViewModel = if (passageId <= 0L) speakingGuidanceViewModel else null,
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onBack = { navController.popBackStack() }
                 )
             }

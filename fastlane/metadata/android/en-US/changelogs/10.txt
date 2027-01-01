@@ -1,0 +1,4 @@
+Clearly v1.1.0:
+- New AI Speaking Practice Guidance with an optional topic input, generated speaking prompt, and talking points.
+- Seamless guidance integration across the Speaking tab, Audio Studio, and Video Studio (with RTL support and localized EN/AR/JA UI).
+- Improved AI reading passage prompts to generate focused subtopics within broad subjects instead of generic field overviews.

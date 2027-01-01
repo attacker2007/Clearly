@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.FiberManualRecord
 import androidx.compose.material.icons.outlined.Pause
@@ -52,6 +53,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -80,11 +82,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clearly.studio.R
 import com.clearly.studio.domain.model.ReadingPassage
 import com.clearly.studio.domain.model.RecorderStatus
 import com.clearly.studio.domain.model.VideoQualityPreset
 import com.clearly.studio.ui.common.formatDuration
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -97,12 +101,20 @@ fun VideoRecorderScreen(
     speakingViewModel: SpeakingViewModel,
     initialQuality: VideoQualityPreset,
     passage: ReadingPassage? = null,
+    guidanceViewModel: SpeakingGuidanceViewModel? = null,
+    onOpenSettings: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val emptyGuidanceFlow = remember { MutableStateFlow(SpeakingGuidanceUiState()) }
+    val guidanceState by (guidanceViewModel?.uiState ?: emptyGuidanceFlow).collectAsStateWithLifecycle()
+    val canShowGuidance = passage == null && guidanceViewModel != null
+    var showGuidancePanel by remember(canShowGuidance) {
+        mutableStateOf(canShowGuidance && guidanceState.guidance != null)
+    }
 
     var hasPermissions by remember {
         mutableStateOf(
@@ -179,6 +191,19 @@ fun VideoRecorderScreen(
                     }
                 },
                 actions = {
+                    if (canShowGuidance && hasPermissions) {
+                        IconButton(onClick = { showGuidancePanel = !showGuidancePanel }) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoAwesome,
+                                contentDescription = stringResource(R.string.speaking_guidance_toggle),
+                                tint = if (showGuidancePanel) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    LocalContentColor.current
+                                }
+                            )
+                        }
+                    }
                     if (recorderStatus == RecorderStatus.IDLE && hasPermissions) {
                         TextButton(
                             onClick = {
@@ -254,7 +279,13 @@ fun VideoRecorderScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(if (passage != null) 0.45f else 1f)
+                        .weight(
+                            when {
+                                passage != null -> 0.45f
+                                canShowGuidance && showGuidancePanel -> 0.50f
+                                else -> 1f
+                            }
+                        )
                 ) {
                     AndroidView(
                         factory = { previewView },
@@ -307,6 +338,20 @@ fun VideoRecorderScreen(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
+                } else if (canShowGuidance && showGuidancePanel) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(0.50f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 14.dp)
+                    ) {
+                        SpeakingGuidanceVideoSheetContent(
+                            viewModel = guidanceViewModel,
+                            onOpenSettings = onOpenSettings
+                        )
+                    }
                 }
 
                 Row(
@@ -331,10 +376,15 @@ fun VideoRecorderScreen(
                                     }
                                     val capture = videoCapture ?: return@Button
                                     val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                                    val displayTitle = if (passage != null) {
-                                        "Read · ${passage.title}"
+                                    val activeGuidance = if (canShowGuidance && showGuidancePanel) {
+                                        guidanceState.guidance
                                     } else {
-                                        "Video · ${
+                                        null
+                                    }
+                                    val displayTitle = when {
+                                        passage != null -> "Read · ${passage.title}"
+                                        activeGuidance != null -> activeGuidance.title
+                                        else -> "Video · ${
                                             SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date())
                                         }"
                                     }

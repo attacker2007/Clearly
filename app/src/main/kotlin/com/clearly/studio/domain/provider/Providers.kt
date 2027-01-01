@@ -27,6 +27,26 @@ sealed interface GenerationResult {
     ) : GenerationResult
 }
 
+data class SpeakingGuidanceRequest(
+    val language: ReadingLanguage,
+    val proficiencyLevel: ProficiencyLevel,
+    val topic: String? = null
+)
+
+data class GeneratedSpeakingGuidancePayload(
+    val title: String,
+    val prompt: String,
+    val talkingPoints: List<String>
+)
+
+sealed interface SpeakingGuidanceResult {
+    data class Success(val payload: GeneratedSpeakingGuidancePayload) : SpeakingGuidanceResult
+    data class Error(
+        val reason: GenerationErrorReason,
+        val details: String? = null
+    ) : SpeakingGuidanceResult
+}
+
 enum class GenerationErrorReason {
     NOT_CONFIGURED,
     OFFLINE,
@@ -43,6 +63,11 @@ interface ContentGenerationProvider {
         request: GenerationRequest,
         config: AiProviderConfig
     ): GenerationResult
+
+    suspend fun generateSpeakingGuidance(
+        request: SpeakingGuidanceRequest,
+        config: AiProviderConfig
+    ): SpeakingGuidanceResult = SpeakingGuidanceResult.Error(GenerationErrorReason.NOT_CONFIGURED)
 }
 
 interface DictionaryProvider {
